@@ -45,7 +45,7 @@ Edit the host value to match the hostname of the gateway.  Edit the initiator va
 
 </pre>
 ### Targets
-Under the targets section, edit the host value to match the hostname of the gateway.  Replace the target value with the output of *iscsi-name*.
+Under the targets section, edit the host value to match the hostname of the gateway.  Replace the target value with the output of **iscsi-name**.
 
 <pre>
     "targets": [
@@ -84,11 +84,11 @@ The authentication is set to **tpg**.  All initiators will use the same credenti
     ]
 </pre>
 
-Add comments if you wish using a '#'.  Any comments will be stripped before importing the configuration.
+Add comments if you wish using a '#'.  Any comments will be stripped while importing the configuration.
 
 # Applying the configuration
 Import the configuration and then query the configuration.  
-`# lrbd -f ~/simple.json`
+`# lrbd -f ~/simple.json`  
 `# lrbd -o`
 
 The sections and keys will appear in a different order, but the contents will be identical.  Another option to display the configuration is
@@ -100,12 +100,12 @@ In this case, both outputs will be the same.  The **-o** displays all hosts whil
 Last, inspect the current configuration.  
 `# targetcli ls`
 
-Run the lrbd command and inspect again.
+Run the lrbd command and inspect again.  
 `# lrbd`
 
 The lrbd command outputs each rbd and targetcli command with its output.  
 
-Inspect the current configuration again.
+Inspect the current configuration again.  
 `# targetcli ls`
 
 The output will look similar to the following:
@@ -134,4 +134,22 @@ o- / ..................................................................... [...]
   o- vhost ......................................................... [0 Targets]
 </pre>
 
+# Expanding the configuration
+### Adding an image
+### Adding an initiator
+### Adding a portal
+### Adding a tpg
+### Adding a gateway
+### Adding a pool
+### Adding a target
+
 # Managing configurations
+The configuration may be updated directly with **lrbd -e**.  The entire configuration can be output with **lrbd -o >** *filename* and maintained under your choice of version control.
+
+Alternatively, the global configuration can be re-imported after making changes.  Running **lrbd -f** *filename* will replace any configuration stored within Ceph.  The advantage of this method is the input file may contain comments for complex configurations.
+
+Lastly, configurations may be added cumulatively.  For instance, if two groups within an organization each have independent gateways and clients but wish to share the same Ceph cluster, multiple configurations can be maintained independently.  Each configuration must be valid by itself, but could be divided into separate files by pool or gateway.  One file could contain gateways A, B and C while another contains D and E.  
+
+The first configuration is imported as normal with **lrbd -f** *ABC.config*.  The second configuration is added with **lrbd -a** *DE.config*.  The pools and authentication sections will be merged.  The targets and portals sections are replaced.  Depending on the configuration, either remove the targets and portals section from the *DE.config* or duplicate these sections in both files.  
+
+The above example could also be executed with **lrbd -W** which wipes the configuration from Ceph and then execute **lrbd -a** for each file.
