@@ -304,6 +304,55 @@ Duplicate a pool entry.  Update the pool and image.  Each image is accessed via 
 </pre>
 
 ### Adding a target
+More than one gateway can advertise the same target providing redundancy.  This configuration requires a kernel that supports the **tpg_enabled_sendtargets** (formerly discoverable_while_disabled) and a **targetcli** that allows portal creation with non-existent addresses.  (Versions not yet determined as Aug 7, 2015.)
+
+Copy an existing gateway entry.  Change the **host** keyword to **target**.  Update the hostname to an iqn value.  Consider using **iscsi-name** as a template.  Change the embedded hostname. Change the portal.
+<pre>
+                {
+                    "host": "igw1", 
+                    "tpg": [
+                        {
+                            "portal": "portal1",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+                    ]
+                },
+                {
+                    "target": "iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644", 
+                    "tpg": [
+                        {
+                            "portal": "portal4",
+                            "image": "data",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+                    ]
+                } 
+</pre>
+Update the targets section.  Add the new target with the a list of hosts.
+<pre>
+      {
+        "host": "igw1",
+        "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk"
+      },
+      {
+        "hosts": [ "igw1", "igw2" ],
+        "target": "iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644"
+      }
+</pre>
+Update the portals section.  Add the new portal with the address list from both gateways.
+<pre>
+        {
+            "name": "portal1",
+            "addresses": [ "172.16.1.16" ]
+        }
+        {
+            "name": "portal4",
+            "addresses": [ "172.16.1.16", "172.16.1.17" ]
+        }
+</pre>
+When applied, each gateway will have two TPGs.  The first is enabled and contains a portal of the address(es) on the gateway.  The second TPG is disabled and contains a portal of the remaining addresses from other gateways.
+
 
 
 # Managing configurations
