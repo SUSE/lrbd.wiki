@@ -1,9 +1,12 @@
 # Prerequisites
 You must have the following:  
 * a working Ceph cluster
-* a host to act as a gateway (iSCSI target)
+* a host to act as a gateway (iSCSI target)  
 * a host to act as a client (iSCSI initiator)
 * lrbd installed on the gateway
+
+For **Adding a Gateway** and **Adding a Target**
+* another host to act as a second gateway
 
 # Building a configuration
 The lrbd configuration is a global configuration for all gateways and clients. 
@@ -20,9 +23,9 @@ If you wish to use the default pool and RBD image, verify the following:
 `# rbd -p rbd ls`
 
 
-Otherwise, create your own pool and RBD image.  Edit the pool and image values in the pools section.
+Otherwise, create your own pool and RBD image.  Update the pool and image in the pools section.
 
-Edit the host value to match the hostname of the gateway.  Edit the initiator value to match the client.  For Linux, find the value in /etc/iscsi/initiatorname.iscsi.
+Update the host to match the hostname of the gateway.  Update the initiator to match the client.  For Linux, find the value in /etc/iscsi/initiatorname.iscsi.
 
 <pre>
     "pools": [
@@ -45,13 +48,13 @@ Edit the host value to match the hostname of the gateway.  Edit the initiator va
 
 </pre>
 ### Targets
-Under the targets section, edit the host value to match the hostname of the gateway.  Replace the target value with the output of **iscsi-name**.
+Under the targets section, update the host to match the hostname of the gateway.  Replace the target with the output of **iscsi-name**.
 
 <pre>
     "targets": [
       {
         "host": "igw1",
-        "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk"
+        "target": "iqn.2003-01.org.linux-iscsi.igw1.x86:sn.db7fc86c644"
       }
     ]
 </pre>
@@ -69,7 +72,7 @@ Replace the address with a valid network address of the gateway host.
 </pre>
 
 ### Authentication
-The authentication is set to **tpg**.  All initiators will use the same credentials to connect to this target.  Replace the host value with the hostname of the gateway. Set the desired *userid* and *password*.
+The authentication is set to **tpg**.  All initiators will use the same credentials to connect to this target.  Replace the host with the hostname of the gateway. Set the desired *userid* and *password*.
 
 <pre>
     "auth": [
@@ -100,7 +103,7 @@ In this case, both outputs will be the same.  The **-o** displays all hosts whil
 Last, inspect the current configuration.  
 `# targetcli ls`
 
-Run the lrbd command and inspect again.  
+Run the lrbd command.  
 `# lrbd`
 
 The lrbd command outputs each rbd and targetcli command with its output.  
@@ -135,13 +138,15 @@ o- / ..................................................................... [...]
 </pre>
 
 # Expanding the configuration
-Growing the configuration to match your requirements is straightforward.  Add the necessary entries often by copying an existing entry and make simple changes.  Be aware that a valid JSON structure needs a comma between elements but not after the last element in a list.
+Growing the configuration to match your requirements is straightforward.  Add the necessary entries often by copying an existing entry and making simple changes.  Be aware that a valid JSON structure needs a comma between elements but not after the last element in a list.
+
+The following examples reference the *simple.json* in the previous section.
 
 ### Adding an image
 Create an image within the same pool.  
 `# rbd -p rbd create data --size=2048`
 
-Copy the tpg entry containing image, portal and initiator.  Change the image in the new entry, save your changes and apply. 
+Copy the tpg entry containing image, portal and initiator.  Change the image in the new entry, save your changes and apply. An initiator can access two RBD images from the same pool on the same gateway over the same network path.
 <pre>
                         {
                             "portal": "portal1",
@@ -156,7 +161,7 @@ Copy the tpg entry containing image, portal and initiator.  Change the image in 
 
 </pre>
 ### Adding an initiator
-Nearly identical to the adding an image, but change the initiator in the new entry.
+Nearly identical to the adding an image, but change the initiator in the new entry.  Two different initiators can access the same RBD image on the same gateway over the same network path.
 <pre>
                         {
                             "portal": "portal1",
@@ -306,7 +311,7 @@ Duplicate a pool entry.  Update the pool and image.  Each image is accessed via 
 ### Adding a target
 More than one gateway can advertise the same target providing redundancy.  This configuration requires a kernel that supports the **tpg_enabled_sendtargets** (formerly discoverable_while_disabled) and a **targetcli** that allows portal creation with non-existent addresses.  (Versions not yet determined as Aug 7, 2015.)
 
-Copy an existing gateway entry.  Change the **host** keyword to **target**.  Update the hostname to an iqn value.  Consider using **iscsi-name** as a template.  Change the embedded hostname. Change the portal.
+Copy an existing gateway entry.  Change the **host** keyword to **target**.  Update the hostname to an iqn value.  Consider using **iscsi-name** as a template.  Change the embedded hostname (e.g. igw1 to any). Change the portal.
 <pre>
                 {
                     "host": "igw1", 
@@ -353,7 +358,10 @@ Update the portals section.  Add the new portal with the address list from both 
 </pre>
 When applied, each gateway will have two TPGs.  The first is enabled and contains a portal of the address(es) on the gateway.  The second TPG is disabled and contains a portal of the remaining addresses from other gateways.
 
+# Authentication
+For the *simple.json* configuration, authentication can be configured twelve different ways excluding no authentication.  See the /usr/share/doc/packages/lrbd/samples directory for examples.  Pull the authentication section from the file for your strategy and replace the existing one in simple.json. Update accordingly.
 
+For the undecided, use the authentication section from *complete.json* which contains all authentication possibilities.  Experiment by disabling features (e.g. discovery or mutual) or selecting other schemes (e.g tpg vs acls).
 
 # Managing configurations
 The configuration may be updated directly with **lrbd -e**.  The entire configuration can be output with **lrbd -o >** *filename* and maintained under your choice of version control.
