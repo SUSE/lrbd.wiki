@@ -135,13 +135,176 @@ o- / ..................................................................... [...]
 </pre>
 
 # Expanding the configuration
+Growing the configuration to match your requirements is straightforward.  Add the necessary entries often by copying an existing entry and make simple changes.  Be aware that a valid JSON structure needs a comma between elements but not after the last element in a list.
+
 ### Adding an image
+Create an image within the same pool.  
+`# rbd -p rbd create data --size=2048`
+
+Copy the tpg entry containing image, portal and initiator.  Change the image in the new entry, save your changes and apply. 
+<pre>
+                        {
+                            "portal": "portal1",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        },
+                        {
+                            "portal": "portal1",
+                            "image": "data",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+
+</pre>
 ### Adding an initiator
+Nearly identical to the adding an image, but change the initiator in the new entry.
+<pre>
+                        {
+                            "portal": "portal1",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        },
+                        {
+                            "portal": "portal1",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f99"
+                        }
+
+</pre>
+
 ### Adding a portal
+In the portals section, duplicate the portal entry and change the name and address.
+<pre>
+        {
+            "name": "portal1",
+            "addresses": [ "172.16.1.16" ]
+        },
+        {
+            "name": "portal2",
+            "addresses": [ "172.16.2.16" ]
+        }
+
+</pre>
+Use the new portal name.  In this example, each initiator will use a dedicated network interface.
+<pre>
+                        {
+                            "portal": "portal1",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        },
+                        {
+                            "portal": "portal2",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f99"
+                        }
+
+</pre>
+### Adding an address
+In the portals section, provide a second address to an existing portal.  Any entry using this portal will provide redundancy across two network paths.
+<pre>
+        {
+            "name": "portal1",
+            "addresses": [ "172.16.1.16", "172.16.2.16" ]
+        }
+</pre>
+
 ### Adding a tpg
+Copy an existing gateway entry.  Maintain the same host and change any or all of portal, image and initiator.  This allows isolated paths from initiator to image.
+<pre>
+                {
+                    "host": "igw1", 
+                    "tpg": [
+                        {
+                            "portal": "portal1",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+                    ]
+                },
+                {
+                    "host": "igw1", 
+                    "tpg": [
+                        {
+                            "portal": "portal2",
+                            "image": "data",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f99"
+                        }
+                    ]
+                } 
+
+</pre>
 ### Adding a gateway
+Similar to adding a tpg, copy an existing gateway entry.  Change the host of the new entry to the hostname of your second gateway.  Do not use this for redundancy.  This configuration is for two gateways with independent images.
+<pre>
+                {
+                    "host": "igw1", 
+                    "tpg": [
+                        {
+                            "portal": "portal1",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+                    ]
+                },
+                {
+                    "host": "igw2", 
+                    "tpg": [
+                        {
+                            "portal": "portal3",
+                            "image": "data",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+                    ]
+                } 
+</pre>
+Add another portal entry for the address of the second gateway.
+<pre>
+        {
+            "name": "portal1",
+            "addresses": [ "172.16.1.16", "172.16.2.16" ]
+        },
+        {
+            "name": "portal3",
+            "addresses": [ "172.16.1.17" ]
+        }
+</pre>
+
 ### Adding a pool
+Duplicate a pool entry.  Update the pool and image.  Each image is accessed via the same network path.
+<pre>
+        {
+            "pool": "rbd",
+            "gateways": [
+                {
+                    "host": "igw1", 
+                    "tpg": [
+                        {
+                            "portal": "portal1",
+                            "image": "archive",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+                    ]
+                } 
+            ] 
+        },
+        {
+            "pool": "car",
+            "gateways": [
+                {
+                    "host": "igw1", 
+                    "tpg": [
+                        {
+                            "portal": "portal1",
+                            "image": "cement",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+                    ]
+                } 
+            ] 
+        }
+</pre>
+
 ### Adding a target
+
 
 # Managing configurations
 The configuration may be updated directly with **lrbd -e**.  The entire configuration can be output with **lrbd -o >** *filename* and maintained under your choice of version control.
