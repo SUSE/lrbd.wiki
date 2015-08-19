@@ -6,10 +6,10 @@ You must have the following:
 * lrbd installed on the gateway
 
 For **Adding a Gateway** and **Adding a Target**
-* another host to act as a second gateway
+* another host to act as a second or redundant gateway
 
 # Building a configuration
-The lrbd configuration is a global configuration for all gateways and clients. 
+The lrbd configuration is a global configuration for all gateways and clients.  The gateway sections include the Ceph pools, RBD images, portals (i.e. network interfaces), static targets and authentication.  Within these sections are specific access definitions and restrictions for initiators.
 
 For the first configuration with static values, take a look at the *simple.json* file located in /usr/share/doc/packages/lrbd/samples.  Copy this file to another location such as your home directory.
 
@@ -25,7 +25,7 @@ If you wish to use the default pool and RBD image, verify the following:
 
 Otherwise, create your own pool and RBD image.  Update the pool and image in the pools section.
 
-Update the host to match the hostname of the gateway.  Update the initiator to match the client.  For Linux, find the value in /etc/iscsi/initiatorname.iscsi.
+Update the *host* to match the hostname of the gateway.  Update the *initiator* to match the client.  For Linux, find the value in /etc/iscsi/initiatorname.iscsi.
 
 <pre>
     "pools": [
@@ -72,7 +72,7 @@ Replace the address with a valid network address of the gateway host.
 </pre>
 
 ### Authentication
-The authentication is set to **tpg**.  All initiators will use the same credentials to connect to this target.  Replace the host with the hostname of the gateway. Set the desired *userid* and *password*.
+The authentication is set to **tpg**.  All initiators will use the same credentials to connect to this target.  Replace the *host* with the hostname of the gateway. Set the desired *userid* and *password* for CHAP authentication.
 
 <pre>
     "auth": [
@@ -90,20 +90,20 @@ The authentication is set to **tpg**.  All initiators will use the same credenti
 Add comments if you wish using a '#'.  Any comments will be stripped while importing the configuration.
 
 # Applying the configuration
-Import the configuration and then query the configuration.  
+Import the configuration and then query the configuration from a gateway host.  
 `# lrbd -f ~/simple.json`  
 `# lrbd -o`
 
-The sections and keys will appear in a different order, but the contents will be identical.  Another option to display the configuration is
+Another option to display the configuration is
 
 `# lrbd -l`
 
 In this case, both outputs will be the same.  The **-o** displays all hosts while **-l** shows only entries relevant to this host.  This is most useful when determining whether a configuration is correct for a gateway.
 
-Last, inspect the current configuration.  
+Inspect the current configuration.  
 `# targetcli ls`
 
-Run the lrbd command.  
+Run the lrbd command to apply the saved configuration.  
 `# lrbd`
 
 The lrbd command outputs each rbd and targetcli command with its output.  
@@ -137,6 +137,20 @@ o- / ..................................................................... [...]
   o- vhost ......................................................... [0 Targets]
 </pre>
 
+The import, editing or querying can be done on any Ceph client with lrbd installed. 
+Applying the configuration will only make changes to the current host.  
+
+Host specific configurations can be queried from another host.  For example, running the following from host **igw1**
+  
+`# lrbd -H igw2 -l` 
+
+will display the configuration of host **igw2**.  Applying the configuration of another host is similar.  From a host **test1**, running
+
+`# lrbd -H igw2`
+
+applies the configuration from host **igw2**.  This allows investigation from separate hardware or temporary replacement of failed hardware without modifying the configuration.
+
+
 # Expanding the configuration
 Growing the configuration to match your requirements is straightforward.  Add the necessary entries often by copying an existing entry and making simple changes.  Be aware that a valid JSON structure needs a comma between elements but not after the last element in a list.
 
@@ -161,7 +175,7 @@ Copy the tpg entry containing image, portal and initiator.  Change the image in 
 
 </pre>
 ### Adding an initiator
-Nearly identical to the adding an image, but change the initiator in the new entry.  Two different initiators can access the same RBD image on the same gateway over the same network path.
+Nearly identical to the adding an image, but change the initiator in the new entry.  Two different initiators can access the same RBD image on the same gateway over the same network path. 
 <pre>
                         {
                             "portal": "portal1",
@@ -171,7 +185,7 @@ Nearly identical to the adding an image, but change the initiator in the new ent
                         {
                             "portal": "portal1",
                             "image": "archive",
-                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f99"
+                            "initiator": "iqn.1991-05.com.microsoft:client.example.com"
                         }
 
 </pre>
@@ -334,7 +348,7 @@ Copy an existing gateway entry.  Change the **host** keyword to **target**.  Upd
                     ]
                 } 
 </pre>
-Update the targets section.  Add the new target with the a list of hosts.
+Update the targets section.  Add the new target with a list of hosts.
 <pre>
       {
         "host": "igw1",
@@ -356,7 +370,7 @@ Update the portals section.  Add the new portal with the address list from both 
             "addresses": [ "172.16.1.16", "172.16.1.17" ]
         }
 </pre>
-When applied, each gateway will have two TPGs.  The first is enabled and contains a portal of the address(es) on the gateway.  The second TPG is disabled and contains a portal of the remaining addresses from other gateways.
+When applied, each gateway will have two TPGs.  The first is enabled and contains a portal of the address(es) on the local gateway.  The second TPG is disabled and contains a portal of the remaining addresses from remote gateways.
 
 # Authentication
 For the *simple.json* configuration, authentication can be configured twelve different ways excluding no authentication.  See the /usr/share/doc/packages/lrbd/samples directory for examples.  Pull the authentication section from the file for your strategy and replace the existing one in simple.json. Update accordingly.
@@ -372,4 +386,4 @@ Lastly, configurations may be added cumulatively.  For instance, if two groups w
 
 The first configuration is imported as normal with **lrbd -f** *ABC.config*.  The second configuration is added with **lrbd -a** *DE.config*.  The pools and authentication sections will be merged.  The targets and portals sections are replaced.  Depending on the configuration, either remove the targets and portals section from the *DE.config* or duplicate these sections in both files.  
 
-The above example could also be executed with **lrbd -W** which wipes the configuration from Ceph and then execute **lrbd -a** for each file.
+The above example could also be executed with **lrbd -W** which wipes the configuration from Ceph and then executes **lrbd -a** for each file.
