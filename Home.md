@@ -28,7 +28,7 @@ Otherwise, create your own pool and RBD image.  Update the pool and image in the
 
 Update the *host* to match the hostname of the gateway.  Update the *initiator* to match the client.  For Linux, find the value in /etc/iscsi/initiatorname.iscsi.
 
-```json
+```php
 "pools": [  
     {  
         "pool": "rbd",  
@@ -51,43 +51,43 @@ Update the *host* to match the hostname of the gateway.  Update the *initiator* 
 ### Targets
 Under the targets section, update the host to match the hostname of the gateway.  Replace the target with the output of **iscsi-name**.
 
-<pre>
+```php
 "targets": [
   {
-    "host": "<span style="background-color:yellow">igw1</span>",
-    "target": "<span style="background-color:yellow">iqn.2003-01.org.linux-iscsi.igw1.x86:sn.db7fc86c644</span>"
+    "host": 'gateway',
+    "target": 'iqn.date.auth.target_name',
   }
 ]
-</pre>
+```
 
 ### Portals
 Replace the address with a valid network address of the gateway host.
 
-<pre>
+```php
 "portals": [
     {
         "name": "portal1",
-        "addresses": [ "<span style="background-color:yellow">172.16.1.16</span>" ]
+        "addresses": [ 172.16.1.16 ]
     }
 ]
-</pre>
+```
 
 ### Authentication
 The authentication is set to **tpg**.  All initiators will use the same credentials to connect to this target.  Replace the *host* with the hostname of the gateway. Set the desired *userid* and *password* for CHAP authentication.
 
 
-<pre>
+```php
 "auth": [
     {
-        "host": "<span style="background-color:yellow">igw1</span>",
+        "host": gateway,
         "authentication": "tpg", 
         "tpg": {
-            "userid": "<span style="background-color:yellow">common1</span>", 
-            "password": "<span style="background-color:yellow">pass1</span>"
+            "userid": common1, 
+            "password": pass1
         }
     } 
 ]
-</pre>
+```
 
 Add comments if you wish using a '#'.  Any comments will be stripped while importing the configuration.
 
@@ -98,7 +98,7 @@ Import the configuration and then query the configuration from a gateway host.
 
 The output will be similar to the following:
 
-<pre>
+```php
 {
     "auth": [
         {
@@ -143,7 +143,7 @@ The output will be similar to the following:
     ]
 }
 
-</pre>
+```
 
 Another option to display the configuration is
 
@@ -156,7 +156,7 @@ Inspect the current configuration.
 
 The output will show nothing configured.
 
-<pre>
+```php
 Loaded vhost_scsi kernel module.
 Created '/sys/kernel/config/target/vhost'.
 Loaded iscsi_target_mod kernel module.
@@ -182,14 +182,14 @@ o- / ..................................................................... [...]
   o- qla2xxx ....................................................... [0 Targets]
   o- tcm_fc ........................................................ [0 Targets]
   o- vhost ......................................................... [0 Targets]
-</pre>
+```
 
 Run the lrbd command to apply the saved configuration.  
 `# lrbd`
 
 The lrbd command outputs each rbd and targetcli command with its output.  
 
-<pre>
+```php
 rbd -p rbd map archive
 /dev/rbd0
 modprobe vhost_scsi
@@ -228,14 +228,14 @@ targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1 set
 Parameter authentication is now '1'.
 Parameter demo_mode_write_protect is now '0'.
 Parameter generate_node_acls is now '1'.
-</pre>
+```
 
 Inspect the current configuration again.  
 `# targetcli ls`
 
 The output will look similar to the following:
 
-<pre>
+```php
 o- / ..................................................................... [...]
   o- backstores .......................................................... [...]
   | o- fileio ............................................... [0 Storage Object]
@@ -259,7 +259,7 @@ o- / ..................................................................... [...]
   o- qla2xxx ....................................................... [0 Targets]
   o- tcm_fc ........................................................ [0 Targets]
   o- vhost ......................................................... [0 Targets]
-</pre>
+```
 
 The import, editing or querying can be done on any Ceph client with lrbd installed. 
 Applying the configuration will only make changes to the current host.  
@@ -278,7 +278,7 @@ applies the configuration from host **igw2**.  This allows investigation from se
 # Expanding the configuration
 Growing the configuration to match your requirements is straightforward.  Add the necessary entries often by copying an existing entry and making simple changes.  Be aware that a valid JSON structure needs a comma between elements but not after the last element in a list.
 
-The following examples reference the *simple.json* in the previous section.
+The following examples reference the simple.json in the previous section.php
 
 ### Adding an image
 Create an image within the same pool.  
@@ -286,7 +286,7 @@ Create an image within the same pool.
 
 Copy the tpg entry containing image, portal and initiator.  Change the image in the new entry, save your changes and apply. An initiator can access two RBD images from the same pool on the same gateway over the same network path.
 
-<pre>
+```php
                        {
                            "portal": "portal1",
                            "image": "archive",
@@ -294,15 +294,15 @@ Copy the tpg entry containing image, portal and initiator.  Change the image in 
                        },
                        {
                            "portal": "portal1",
-                           "image": "<span style="background-color:lightblue">data</span>",
+                           "image": data,
                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
                        }
-</pre>
+```
 
 ### Adding an initiator
 Nearly identical to the adding an image, but change the initiator in the new entry.  Two different initiators can access the same RBD image on the same gateway over the same network path. 
 
-<pre>
+```php
                        {
                            "portal": "portal1",
                            "image": "archive",
@@ -311,55 +311,55 @@ Nearly identical to the adding an image, but change the initiator in the new ent
                        {
                            "portal": "portal1",
                            "image": "archive",
-                           "initiator": "<span style="background-color:lightblue">iqn.1991-05.com.microsoft:client.example.com</span>"
+                           "initiator": iqn.1991-05.com.microsoft:client.example.com
                        }
-</pre>
+```
 
 
 ### Adding a portal
 In the portals section, duplicate the portal entry and change the name and address.
 
-<pre>
+```php
        {
            "name": "portal1",
            "addresses": [ "172.16.1.16" ]
        },
        {
-           "name": "<span style="background-color:lightblue">portal2</span>",
-           "addresses": [ "<span style="background-color:lightblue">172.16.2.16</span>" ]
+           "name": portal2,
+           "addresses": [ 172.16.2.16 ]
        }
-</pre>
+```
 
 Use the new portal name.  In this example, each initiator will use a dedicated network interface.
 
-<pre>
+```php
                        {
                            "portal": "portal1",
                            "image": "archive",
                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
                        },
                        {
-                           "portal": "<span style="background-color:lightblue">portal2</span>",
+                           "portal": portal2,
                            "image": "archive",
                            "initiator": "iqn.1991-05.com.microsoft:client.example.com"
                        }
-</pre>
+```
 
 
 ### Adding an address
 In the portals section, provide a second address to an existing portal.  Any entry using this portal will provide redundancy across two network paths.
 
-<pre>
+```php
        {
            "name": "portal1",
-           "addresses": [ "172.16.1.16", "<span style="background-color:lightblue">172.16.2.16</span>" ]
+           "addresses": [ "172.16.1.16", 172.16.2.16 ]
        }
-</pre>
+```
 
 ### Adding a tpg
 Copy an existing gateway entry.  Maintain the same host and change any or all of portal, image and initiator.  This allows isolated paths from initiator to image.
 
-<pre>
+```php
                {
                    "host": "igw1", 
                    "tpg": [
@@ -374,18 +374,18 @@ Copy an existing gateway entry.  Maintain the same host and change any or all of
                    "host": "igw1", 
                    "tpg": [
                        {
-                           "portal": "<span style="background-color:lightblue">portal2</span>",
-                           "image": "<span style="background-color:lightblue">data</span>",
-                           "initiator": "<span style="background-color:lightblue">iqn.1991-05.com.microsoft:client.example.com</span>"
+                           "portal": portal2,
+                           "image": data,
+                           "initiator": iqn.1991-05.com.microsoft:client.example.com
                        }
                    ]
                } 
-</pre>
+```
 
 ### Adding a gateway
 Similar to adding a tpg, copy an existing gateway entry.  Change the host of the new entry to the hostname of your second gateway.  Do not use this for redundancy.  This configuration is for two gateways with independent images.
 
-<pre>
+```php
                {
                    "host": "igw1", 
                    "tpg": [
@@ -397,35 +397,35 @@ Similar to adding a tpg, copy an existing gateway entry.  Change the host of the
                    ]
                },
                {
-                   "host": "<span style="background-color:lightblue">igw2</span>", 
+                   "host": igw2, 
                    "tpg": [
                        {
-                           "portal": "<span style="background-color:lightblue">portal3</span>",
-                           "image": "<span style="background-color:lightblue">data</span>",
-                           "initiator": "<span style="background-color:lightblue">iqn.1991-05.com.microsoft:client.example.com</span>"
+                           "portal": portal3,
+                           "image": data,
+                           "initiator": iqn.1991-05.com.microsoft:client.example.com
                        }
                    ]
                } 
-</pre>
+```
 
 Add another portal entry for the address of the second gateway.
 
-<pre>
+```php
        {
            "name": "portal1",
            "addresses": [ "172.16.1.16" ]
        },
        {
-           "name": "<span style="background-color:lightblue">portal3</span>",
-           "addresses": [ "<span style="background-color:lightblue">172.16.1.17</span>" ]
+           "name": portal3,
+           "addresses": [ 172.16.1.17 ]
        }
-</pre>
+```
 
 
 ### Adding a pool
 Duplicate a pool entry.  Update the pool and image.  Each image is accessed via the same network path.
 
-<pre>
+```php
        {
            "pool": "rbd",
            "gateways": [
@@ -442,21 +442,21 @@ Duplicate a pool entry.  Update the pool and image.  Each image is accessed via 
            ] 
        },
        {
-           "pool": "<span style="background-color:lightblue">car</span>",
+           "pool": car,
            "gateways": [
                {
                    "host": "igw1", 
                    "tpg": [
                        {
                            "portal": "portal1",
-                           "image": "<span style="background-color:lightblue">cement</span>",
+                           "image": cement,
                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
                        }
                    ]
                } 
            ] 
        }
-</pre>
+```
 
 
 ### Adding a target
@@ -464,7 +464,7 @@ More than one gateway can advertise the same target providing redundancy.  This 
 
 Copy an existing gateway entry.  Change the **host** keyword to **target**.  Update the hostname to an iqn value.  Consider using **iscsi-name** as a template.  Change the embedded hostname (e.g. igw1 to any). Remove the portal.
 
-<pre>
+```php
                {
                    "host": "igw1", 
                    "tpg": [
@@ -476,7 +476,7 @@ Copy an existing gateway entry.  Change the **host** keyword to **target**.  Upd
                    ]
                },
                {
-                   "<span style="background-color:lightblue">target</span>": "<span style="background-color:lightblue">iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644</span>", 
+                   target: iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644, 
                    "tpg": [
                        {
                            "image": "data",
@@ -484,36 +484,36 @@ Copy an existing gateway entry.  Change the **host** keyword to **target**.  Upd
                        }
                    ]
                } 
-</pre>
+```
 
 Update the targets section.  Add the new target with a list of hosts and portals.
 
-<pre>
+```php
        {
          "host": "igw1",
          "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk"
        },
        {
-         <span style="background-color:lightblue">"hosts": [ </span>
-             <span style="background-color:lightblue">{ "host": "igw1", "portal": "portal1" },</span>
-             <span style="background-color:lightblue">{ "host": "igw2", "portal": "portal4" }</span>
-         <span style="background-color:lightblue">],</span>
-         <span style="background-color:lightblue">"target": "iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644"</span>
+         "hosts": [ 
+             { "host": "igw1", "portal": "portal1" },
+             { "host": "igw2", "portal": "portal4" }
+         ],
+         "target": "iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644"
        }
-</pre>
+```
 
 Update the portals section.  Add the new portal with the address list from both gateways.
 
-<pre>
+```php
        {
            "name": "portal1",
            "addresses": [ "172.16.1.16" ]
        }
        {
-           "name": "<span style="background-color:lightblue">portal4</span>",
+           "name": portal4,
            "addresses": [ "172.16.4.16" ]
        }
-</pre>
+```
 
 When applied, each gateway will have two TPGs for the common target.  Note that a TPG is disabled on each gateway and contains the portal of the other gateway.
 
