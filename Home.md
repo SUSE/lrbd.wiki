@@ -34,12 +34,12 @@ Update the *host* to match the hostname of the gateway.  Update the *initiator* 
         "pool": "rbd",  
         "gateways": [  
             {  
-                "host": 'gateway',   
+                "host": gateway,   
                 "tpg": [  
                     {  
                         "portal": "portal1",  
                         "image": "archive",  
-                        "initiator": 'iqn.date.auth.name'    
+                        "initiator": iqn.date.auth.name    
                     }  
                 ]  
             }   
@@ -54,8 +54,8 @@ Under the targets section, update the host to match the hostname of the gateway.
 ```php
 "targets": [
   {
-    "host": 'gateway',
-    "target": 'iqn.date.auth.target_name',
+    "host": gateway,
+    "target": iqn.date.auth.target_name,
   }
 ]
 ```
@@ -98,7 +98,7 @@ Import the configuration and then query the configuration from a gateway host.
 
 The output will be similar to the following:
 
-```php
+```
 {
     "auth": [
         {
@@ -156,7 +156,7 @@ Inspect the current configuration.
 
 The output will show nothing configured.
 
-```php
+```bash
 Loaded vhost_scsi kernel module.
 Created '/sys/kernel/config/target/vhost'.
 Loaded iscsi_target_mod kernel module.
@@ -189,7 +189,7 @@ Run the lrbd command to apply the saved configuration.
 
 The lrbd command outputs each rbd and targetcli command with its output.  
 
-```php
+```bash
 rbd -p rbd map archive
 /dev/rbd0
 modprobe vhost_scsi
@@ -235,7 +235,7 @@ Inspect the current configuration again.
 
 The output will look similar to the following:
 
-```php
+```bash
 o- / ..................................................................... [...]
   o- backstores .......................................................... [...]
   | o- fileio ............................................... [0 Storage Object]
@@ -494,9 +494,9 @@ Update the targets section.  Add the new target with a list of hosts and portals
          "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk"
        },
        {
-         "hosts": [ 
-             { "host": "igw1", "portal": "portal1" },
-             { "host": "igw2", "portal": "portal4" }
+         hosts: [ 
+             { "host": igw1, "portal": portal1 },
+             { "host": igw2, "portal": portal4 }
          ],
          "target": "iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644"
        }
@@ -511,7 +511,7 @@ Update the portals section.  Add the new portal with the address list from both 
        }
        {
            "name": portal4,
-           "addresses": [ "172.16.4.16" ]
+           "addresses": [ 172.16.4.16 ]
        }
 ```
 
