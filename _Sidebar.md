@@ -1,2 +1,6 @@
 1. [Prerequisites](#prerequisites)
 * [Building a configuration](#building-a-configuration)
+* [Applying the configuration](#applying-the-configuration)
+* [Expanding the configuration](#expanding-the-configuration)
+* [Authentication](#authentication)
+* [Managing configurations](#managing-configurations)
