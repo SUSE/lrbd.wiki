@@ -28,25 +28,25 @@ Otherwise, create your own pool and RBD image.  Update the pool and image in the
 
 Update the *host* to match the hostname of the gateway.  Update the *initiator* to match the client.  For Linux, find the value in /etc/iscsi/initiatorname.iscsi.
 
-<pre>
+```json
 "pools": [  
     {  
         "pool": "rbd",  
         "gateways": [  
             {  
-                "host": "<span style="background-color:yellow">igw1</span>",   
+                "host": 'gateway',   
                 "tpg": [  
                     {  
                         "portal": "portal1",  
                         "image": "archive",  
-                        "initiator": "<span style="background-color:yellow">iqn.1996-04.de.suse:01:e6ca28cc9f20</span>"  
+                        "initiator": 'iqn.date.auth.name'    
                     }  
                 ]  
             }   
         ]   
     }  
 ]  
-</pre>
+```
 
 ### Targets
 Under the targets section, update the host to match the hostname of the gateway.  Replace the target with the output of **iscsi-name**.
