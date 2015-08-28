@@ -287,32 +287,32 @@ Create an image within the same pool.
 Copy the tpg entry containing image, portal and initiator.  Change the image in the new entry, save your changes and apply. An initiator can access two RBD images from the same pool on the same gateway over the same network path.
 
 ```php
-                       {
-                           "portal": "portal1",
-                           "image": "archive",
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       },
-                       {
-                           "portal": "portal1",
-                           "image": data,
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       }
+{
+    "portal": "portal1",
+    "image": "archive",
+    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+},
+{
+    "portal": "portal1",
+    "image": data,
+    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+}
 ```
 
 ### Adding an initiator
 Nearly identical to the adding an image, but change the initiator in the new entry.  Two different initiators can access the same RBD image on the same gateway over the same network path. 
 
 ```php
-                       {
-                           "portal": "portal1",
-                           "image": "archive",
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       },
-                       {
-                           "portal": "portal1",
-                           "image": "archive",
-                           "initiator": iqn.1991-05.com.microsoft:client.example.com
-                       }
+{
+    "portal": "portal1",
+    "image": "archive",
+    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+},
+{
+    "portal": "portal1",
+    "image": "archive",
+    "initiator": iqn.1991-05.com.microsoft:client.example.com
+}
 ```
 
 
@@ -320,29 +320,29 @@ Nearly identical to the adding an image, but change the initiator in the new ent
 In the portals section, duplicate the portal entry and change the name and address.
 
 ```php
-       {
-           "name": "portal1",
-           "addresses": [ "172.16.1.16" ]
-       },
-       {
-           "name": portal2,
-           "addresses": [ 172.16.2.16 ]
-       }
+{
+    "name": "portal1",
+    "addresses": [ "172.16.1.16" ]
+},
+{
+    "name": portal2,
+    "addresses": [ 172.16.2.16 ]
+}
 ```
 
 Use the new portal name.  In this example, each initiator will use a dedicated network interface.
 
 ```php
-                       {
-                           "portal": "portal1",
-                           "image": "archive",
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       },
-                       {
-                           "portal": portal2,
-                           "image": "archive",
-                           "initiator": "iqn.1991-05.com.microsoft:client.example.com"
-                       }
+{
+    "portal": "portal1",
+    "image": "archive",
+    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+},
+{
+    "portal": portal2,
+    "image": "archive",
+    "initiator": "iqn.1991-05.com.microsoft:client.example.com"
+}
 ```
 
 
@@ -350,75 +350,75 @@ Use the new portal name.  In this example, each initiator will use a dedicated n
 In the portals section, provide a second address to an existing portal.  Any entry using this portal will provide redundancy across two network paths.
 
 ```php
-       {
-           "name": "portal1",
-           "addresses": [ "172.16.1.16", 172.16.2.16 ]
-       }
+{
+    "name": "portal1",
+    "addresses": [ "172.16.1.16", 172.16.2.16 ]
+}
 ```
 
 ### Adding a tpg
 Copy an existing gateway entry.  Maintain the same host and change any or all of portal, image and initiator.  This allows isolated paths from initiator to image.
 
 ```php
-               {
-                   "host": "igw1", 
-                   "tpg": [
-                       {
-                           "portal": "portal1",
-                           "image": "archive",
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       }
-                   ]
-               },
-               {
-                   "host": "igw1", 
-                   "tpg": [
-                       {
-                           "portal": portal2,
-                           "image": data,
-                           "initiator": iqn.1991-05.com.microsoft:client.example.com
-                       }
-                   ]
-               } 
+{
+    "host": "igw1", 
+    "tpg": [
+        {
+            "portal": "portal1",
+            "image": "archive",
+            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+        }
+    ]
+},
+{
+    "host": "igw1", 
+    "tpg": [
+        {
+            "portal": portal2,
+            "image": data,
+            "initiator": iqn.1991-05.com.microsoft:client.example.com
+        }
+    ]
+} 
 ```
 
 ### Adding a gateway
 Similar to adding a tpg, copy an existing gateway entry.  Change the host of the new entry to the hostname of your second gateway.  Do not use this for redundancy.  This configuration is for two gateways with independent images.
 
 ```php
-               {
-                   "host": "igw1", 
-                   "tpg": [
-                       {
-                           "portal": "portal1",
-                           "image": "archive",
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       }
-                   ]
-               },
-               {
-                   "host": igw2, 
-                   "tpg": [
-                       {
-                           "portal": portal3,
-                           "image": data,
-                           "initiator": iqn.1991-05.com.microsoft:client.example.com
-                       }
-                   ]
-               } 
+{
+    "host": "igw1", 
+    "tpg": [
+        {
+            "portal": "portal1",
+            "image": "archive",
+            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+        }
+    ]
+},
+{
+    "host": igw2, 
+    "tpg": [
+        {
+            "portal": portal3,
+            "image": data,
+            "initiator": iqn.1991-05.com.microsoft:client.example.com
+        }
+    ]
+} 
 ```
 
 Add another portal entry for the address of the second gateway.
 
 ```php
-       {
-           "name": "portal1",
-           "addresses": [ "172.16.1.16" ]
-       },
-       {
-           "name": portal3,
-           "addresses": [ 172.16.1.17 ]
-       }
+{
+    "name": "portal1",
+    "addresses": [ "172.16.1.16" ]
+},
+{
+    "name": portal3,
+    "addresses": [ 172.16.1.17 ]
+}
 ```
 
 
@@ -426,36 +426,36 @@ Add another portal entry for the address of the second gateway.
 Duplicate a pool entry.  Update the pool and image.  Each image is accessed via the same network path.
 
 ```php
-       {
-           "pool": "rbd",
-           "gateways": [
-               {
-                   "host": "igw1", 
-                   "tpg": [
-                       {
-                           "portal": "portal1",
-                           "image": "archive",
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       }
-                   ]
-               } 
-           ] 
-       },
-       {
-           "pool": car,
-           "gateways": [
-               {
-                   "host": "igw1", 
-                   "tpg": [
-                       {
-                           "portal": "portal1",
-                           "image": cement,
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       }
-                   ]
-               } 
-           ] 
-       }
+{
+    "pool": "rbd",
+    "gateways": [
+        {
+            "host": "igw1", 
+            "tpg": [
+                {
+                    "portal": "portal1",
+                    "image": "archive",
+                    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                }
+            ]
+        } 
+    ] 
+},
+{
+    "pool": car,
+    "gateways": [
+        {
+            "host": "igw1", 
+            "tpg": [
+                {
+                    "portal": "portal1",
+                    "image": cement,
+                    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                }
+            ]
+        } 
+    ] 
+}
 ```
 
 
@@ -465,54 +465,54 @@ More than one gateway can advertise the same target providing redundancy.  This 
 Copy an existing gateway entry.  Change the **host** keyword to **target**.  Update the hostname to an iqn value.  Consider using **iscsi-name** as a template.  Change the embedded hostname (e.g. igw1 to any). Remove the portal.
 
 ```php
-               {
-                   "host": "igw1", 
-                   "tpg": [
-                       {
-                           "portal": "portal1",
-                           "image": "archive",
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       }
-                   ]
-               },
-               {
-                   target: iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644, 
-                   "tpg": [
-                       {
-                           "image": "data",
-                           "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
-                       }
-                   ]
-               } 
+{
+    "host": "igw1", 
+    "tpg": [
+        {
+            "portal": "portal1",
+            "image": "archive",
+            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+        }
+    ]
+},
+{
+    target: iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644, 
+    "tpg": [
+        {
+            "image": "data",
+            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+        }
+    ]
+} 
 ```
 
 Update the targets section.  Add the new target with a list of hosts and portals.
 
 ```php
-       {
-         "host": "igw1",
-         "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk"
-       },
-       {
-         hosts: [ 
-             { "host": igw1, "portal": portal1 },
-             { "host": igw2, "portal": portal4 }
-         ],
-         "target": "iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644"
-       }
+{
+  "host": "igw1",
+  "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk"
+},
+{
+  hosts: [ 
+      { "host": igw1, "portal": portal1 },
+      { "host": igw2, "portal": portal4 }
+  ],
+  "target": "iqn.2003-01.org.linux-iscsi.any.x86:sn.db7fc86c644"
+}
 ```
 
 Update the portals section.  Add the new portal with the address list from both gateways.
 
 ```php
-       {
-           "name": "portal1",
-           "addresses": [ "172.16.1.16" ]
-       }
-       {
-           "name": portal4,
-           "addresses": [ 172.16.4.16 ]
-       }
+{
+    "name": "portal1",
+    "addresses": [ "172.16.1.16" ]
+}
+{
+    "name": portal4,
+    "addresses": [ 172.16.4.16 ]
+}
 ```
 
 When applied, each gateway will have two TPGs for the common target.  Note that a TPG is disabled on each gateway and contains the portal of the other gateway.
