@@ -72,7 +72,7 @@ Replace the address with a valid network address of the gateway host.
 ]
 ```
 
-### Authentication
+### Auth
 The authentication is set to **tpg**.  All initiators will use the same credentials to connect to this target.  Replace the *host* with the hostname of the gateway. Set the desired *userid* and *password* for CHAP authentication.
 
 
