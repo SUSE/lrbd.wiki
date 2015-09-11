@@ -518,9 +518,71 @@ Update the portals section.  Add the new portal with the address list from both 
 When applied, each gateway will have two TPGs for the common target.  Note that a TPG is disabled on each gateway and contains the portal of the other gateway.
 
 # Authentication
-For the *simple.json* configuration, authentication can be configured twelve different ways excluding no authentication.  See the /usr/share/doc/packages/lrbd/samples directory for examples.  Pull the authentication section from the file for your strategy and replace the existing one in simple.json. Update accordingly.
+Iscsi authentication is flexible resulting in many possibilities.  The three possible top level settings are no authentication, tpg and acls.
 
-For the undecided, use the authentication section from *complete.json* which contains all authentication possibilities.  Experiment by disabling features (e.g. discovery or mutual) or selecting other schemes (e.g tpg vs acls).
+### No authentication
+No authentication means no initiator will require a username and password to access any luns for a specified host or target.  No authentication can be set explicitly or implicitly.  Specify a value of *none* for **authentication** to be set explicitly.  For example,
+
+```php
+{
+    "host": "igw1",
+    "authentication": none
+}
+```
+
+Removing the entire auth section from the configuration will use no authentication implicitly.
+
+### TPG authentication
+For common credentials or a shared username/password, set **authentication** to *tpg*.  This setting will apply to all initiators for the associated host or target.  In this example, the same username and password are used for the redundant target and a target local to igw1.
+
+```php
+{
+  "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant",
+  "authentication": tpg,
+  "tpg": {
+      "userid": "common1",
+      "password": "pass1"
+  }
+},
+{
+    "host": "igw1",
+    "authentication": tpg,
+    "tpg": {
+        "userid": "common1",
+        "password": "pass1"
+    }
+}
+
+```
+
+Redundant configurations will have the same credentials across gateways but are independent of other configurations.  In other words, luns configured specifically for a host and multiple redundant configurations can have a unique username and password for each.
+
+One caveat to note is that any initiator setting will be ignored when using *tpg* authentication.  Using common credentials does not restrict which initiators may connect.  This configuration may be suitable in isolated network environments.
+
+### ACL authentication
+Lastly, set **authentication** to *acls* to assign unique credentials to each initiator for each host or target.  Additionally, only defined initiators are allowed to connect.  
+
+```php
+{
+    "host": "igw1",
+    "authentication": acls,
+    "acls": [
+        {
+            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20",
+            "userid": "initiator1",
+            "password": "pass1",
+        }
+    ]
+},
+
+```
+Independent of these three authentication settings is discovery authentication.  Discovery authentication requires credentials for browsing.  
+
+Authentication for tpg, acls and discovery support mutual authentication.  Specifiying the mutual settings requires that the target authenticates against the initiator.  
+
+Discovery and mutual authentication are optional.  These options can be present, but disabled allowing experimentation with a particular configuration.  Once settled, disabled entries can be removed.
+
+For all the various possibilities, please see the examples in /usr/share/doc/packages/lrbd/samples.  
 
 # Managing configurations
 The configuration may be updated directly with **lrbd -e**.  The entire configuration can be output with **lrbd -o >** *filename* and maintained under your choice of version control.
