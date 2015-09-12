@@ -12,9 +12,62 @@ For **Adding a Gateway** and **Adding a Target**
 # Building a configuration
 The lrbd configuration is a global configuration for all gateways and clients.  The gateway sections include the Ceph pools, RBD images, portals (i.e. network interfaces), static targets and authentication.  Within these sections are specific access definitions and restrictions for initiators.
 
-For the first configuration with static values, take a look at the *simple.json* file located in /usr/share/doc/packages/lrbd/samples.  Copy this file to another location such as your home directory.
+Imagine the physical layout below with a single client acting as an initiator connecting via a gateway to a Ceph cluster.
 
-The file is a JSON data structure containing four sections.  Update each section as required.
+![Physical Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-physical.png)
+
+For a first configuration, find the *simple.json* file located in /usr/share/doc/packages/lrbd/samples.  Copy this file to another location such as your home directory.  The file contains four sections which are targets, auth, portals and pools.  The purpose of the separate sections is to accommodate the myriad of configurations that iSCSI can support.
+
+For your convenience, the contents of *simple.json* are displayed below.
+
+```
+{
+    "targets": [
+      {
+        "host": "igw1",
+        "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk"
+      }
+    ],
+    "auth": [
+        {
+            "host": "igw1",
+            "authentication": "tpg",
+            "tpg": {
+                "userid": "common1",
+                "password": "pass1"
+            }
+        }
+    ],
+    "portals": [
+        {
+            "name": "portal1",
+            "addresses": [ "172.16.1.16" ]
+        }
+    ],
+    "pools": [
+        {
+            "pool": "rbd",
+            "gateways": [
+                {
+                    "host": "igw1",
+                    "tpg": [
+                        {
+                            "portal": "portal1",
+                            "image": "archive"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
+```
+
+An experienced storage administrator may ask "Where's the Lun?".  Essentially, the mapped RBD image is the LUN.  Lrbd uses the Ceph terminology of pool and image, but uses the iSCSI terms target, initiator and portal.  The following diagram shows the relationship.
+
+![Abstract Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-abstract.png)
+
+Note that this configuration is one portal within one target on one gateway accessing one image within one pool.  Before exploring more complex configurations, follow these instructions for customizing and applying the configuration.
 
 ### Pools
 If you wish to use the default pool and RBD image, verify the following:  
@@ -26,7 +79,7 @@ If you wish to use the default pool and RBD image, verify the following:
 
 Otherwise, create your own pool and RBD image.  Update the pool and image in the pools section.
 
-Update the *host* to match the hostname of the gateway.  Update the *initiator* to match the client.  For Linux, find the value in /etc/iscsi/initiatorname.iscsi.
+Update the *host* to match the hostname of the gateway.  
 
 ```php
 "pools": [  
@@ -34,12 +87,11 @@ Update the *host* to match the hostname of the gateway.  Update the *initiator* 
         "pool": "rbd",  
         "gateways": [  
             {  
-                "host": gateway,   
+                "host": igw1,   
                 "tpg": [  
                     {  
                         "portal": "portal1",  
-                        "image": "archive",  
-                        "initiator": iqn.date.auth.name    
+                        "image": "archive"
                     }  
                 ]  
             }   
@@ -54,8 +106,8 @@ Under the targets section, update the host to match the hostname of the gateway.
 ```php
 "targets": [
   {
-    "host": gateway,
-    "target": iqn.date.auth.target_name,
+    "host": igw1,
+    "target": iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk,
   }
 ]
 ```
@@ -79,7 +131,7 @@ The authentication is set to **tpg**.  All initiators will use the same credenti
 ```php
 "auth": [
     {
-        "host": gateway,
+        "host": igw1,
         "authentication": "tpg", 
         "tpg": {
             "userid": common1, 
@@ -89,7 +141,7 @@ The authentication is set to **tpg**.  All initiators will use the same credenti
 ]
 ```
 
-Add comments if you wish using a '#'.  Any comments will be stripped while importing the configuration.
+Add comments if you wish using a '#'.  Any comments will be stripped when importing the configuration.
 
 # Applying the configuration
 Import the configuration and then query the configuration from a gateway host.  
