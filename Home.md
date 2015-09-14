@@ -636,6 +636,18 @@ Discovery and mutual authentication are optional.  These options can be present,
 
 For all the various possibilities, please see the examples in /usr/share/doc/packages/lrbd/samples.  
 
+# Systemd service
+The lrbd utility includes a service file.  Systemd will run lrbd on boot when the service is enabled.  To enable and start the service, run
+
+`# systemctl enable lrbd
+# systemctl start lrbd`
+
+The service is a one-shot service.  Any changes to the lrbd configuration do not propogate automatically.  To apply the changes without clearing the current configuration, run
+
+`# systemctl reload lrbd`
+
+The rationale for this behavior allows administrators to control when the configuration is applied to each gateway.
+
 # Managing configurations
 The configuration may be updated directly with **lrbd -e**.  The entire configuration can be output with **lrbd -o >** *filename* and maintained under your choice of version control.
 
@@ -646,3 +658,64 @@ Lastly, configurations may be added cumulatively.  For instance, if two groups w
 The first configuration is imported as normal with **lrbd -f** *ABC.config*.  The second configuration is added with **lrbd -a** *DE.config*.  The pools and authentication sections will be merged.  The targets and portals sections are replaced.  Depending on the configuration, either remove the targets and portals section from the *DE.config* or duplicate these sections in both files.  
 
 The above example could also be executed with **lrbd -W** which wipes the configuration from Ceph and then executes **lrbd -a** for each file.
+
+# Examples
+
+The following examples are located in /usr/share/doc/packages/lrbd/samples.  Some are admittedly contrived, but show combinations that may more closely match your requirements.
+
+### Redundant gateways
+
+The requirement is to access the image *city* from two gateways advertising the same target.  The physical hardware could be the following:
+
+![Physical Redundant Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-redundant-physical.png)
+
+The expected applied configuration would look like the following:
+
+![Abstract Redundant Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-redundant-abstract.png)
+
+The sample is called 2gateways+no_authentication.json, which is show below:
+
+```
+{
+  "auth": [
+    {
+      "authentication": "none",
+      "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant"
+    }
+  ],
+  "targets": [
+    {
+      "hosts": [
+          { "host": "igw1", "portal": "portal1" },
+          { "host": "igw2", "portal": "portal2" }
+      ],
+      "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant"
+    }
+  ],
+  "portals": [
+      {
+          "name": "portal1",
+          "addresses": [ "172.16.1.16"]
+      },
+      {
+          "name": "portal2",
+          "addresses": [ "172.16.1.17" ]
+      }
+  ],
+  "pools": [
+    {
+      "pool": "rbd",
+      "gateways": [
+        {
+          "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant",
+          "tpg": [
+            {
+              "image": "city"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
