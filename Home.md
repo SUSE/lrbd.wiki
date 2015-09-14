@@ -639,8 +639,8 @@ For all the various possibilities, please see the examples in /usr/share/doc/pac
 # Systemd service
 The lrbd utility includes a service file.  Systemd will run lrbd on boot when the service is enabled.  To enable and start the service, run
 
-`# systemctl enable lrbd
-# systemctl start lrbd`
+`# systemctl enable lrbd`  
+`# systemctl start lrbd`
 
 The service is a one-shot service.  Any changes to the lrbd configuration do not propogate automatically.  To apply the changes without clearing the current configuration, run
 
@@ -665,15 +665,15 @@ The following examples are located in /usr/share/doc/packages/lrbd/samples.  Som
 
 ### Redundant gateways
 
-The requirement is to access the image *city* from two gateways advertising the same target.  The physical hardware could be the following:
+The requirement is to provide a highly available solution for an application accessing Ceph storage.  In this example, the image *city* is advertised from two gateways.  Each gateway has a single nic for iSCSI access.  The physical hardware could be the following:
 
 ![Physical Redundant Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-redundant-physical.png)
 
-The expected applied configuration would look like the following:
+The expected configuration would look like the following:
 
 ![Abstract Redundant Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-redundant-abstract.png)
 
-The sample is called 2gateways+no_authentication.json, which is show below:
+The sample is called 2gateways+no_authentication.json, which is shown below:
 
 ```
 {
@@ -718,4 +718,117 @@ The sample is called 2gateways+no_authentication.json, which is show below:
     }
   ]
 }
+```
+
+Running lrbd on the first gateway, *igw1*, will output the commands and respective outputs:
+
+```
+modprobe vhost_scsi
+modprobe iscsi_target_mod
+modprobe tcm_loop
+modprobe tcm_fc
+modprobe ib_srpt
+modprobe tcm_qla2xxx
+modprobe target_core_rbd
+targetcli /backstores/rbd create name=city dev=/dev/rbd/rbd/city
+Created '/sys/kernel/config/target/vhost'.
+Created '/sys/kernel/config/target/iscsi'.
+Created '/sys/kernel/config/target/loopback'.
+Created '/sys/kernel/config/target/fc'.
+Created '/sys/kernel/config/target/srpt'.
+Created '/sys/kernel/config/target/qla2xxx'.
+Created RBD storage object city using /dev/rbd/rbd/city.
+targetcli /iscsi create iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant
+Created target iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant.
+Selected TPG Tag 1.
+Created TPG 1.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant create 2
+Created TPG 2.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg2 disable
+The TPG has been disabled.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg1/luns create /backstores/rbd/city
+Selected LUN 0.
+Created LUN 0.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg2/luns create /backstores/rbd/city
+Selected LUN 0.
+Created LUN 0.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg1/portals create 172.16.11.16
+Using default IP port 3260
+Created network portal 172.16.1.16:3260.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg2/portals create 172.16.11.17
+Using default IP port 3260
+IP address 172.16.1.17 does not exist on this host.
+Created network portal 172.16.1.17:3260.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg1 set attribute authentication=0 demo_mode_write_protect=0 generate_node_acls=1
+Parameter authentication is now '0'.
+Parameter demo_mode_write_protect is now '0'.
+Parameter generate_node_acls is now '1'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg2 set attribute authentication=0 demo_mode_write_protect=0 generate_node_acls=1
+Parameter authentication is now '0'.
+Parameter demo_mode_write_protect is now '0'.
+Parameter generate_node_acls is now '1'.
+```
+
+To inspect the configuration, run
+
+`# targetcli ls`
+
+The output will be 
+
+```
+o- / ..................................................................... [...]
+  o- backstores .......................................................... [...]
+  | o- fileio ............................................... [0 Storage Object]
+  | o- iblock ............................................... [0 Storage Object]
+  | o- pscsi ................................................ [0 Storage Object]
+  | o- rbd .................................................. [1 Storage Object]
+  | | o- city .................................... [/dev/rbd/rbd/city activated]
+  | o- rd_mcp ............................................... [0 Storage Object]
+  o- ib_srpt ....................................................... [0 Targets]
+  o- iscsi .......................................................... [1 Target]
+  | o- iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant ............... [2 TPGs]
+  |   o- tpg1 ........................................................ [enabled]
+  |   | o- acls ....................................................... [0 ACLs]
+  |   | o- luns ........................................................ [1 LUN]
+  |   | | o- lun0 ............................... [rbd/city (/dev/rbd/rbd/city)]
+  |   | o- portals .................................................. [1 Portal]
+  |   |   o- 172.16.1.16:3260 .............................. [OK, iser disabled]
+  |   o- tpg2 ....................................................... [disabled]
+  |     o- acls ....................................................... [0 ACLs]
+  |     o- luns ........................................................ [1 LUN]
+  |     | o- lun0 ............................... [rbd/city (/dev/rbd/rbd/city)]
+  |     o- portals .................................................. [1 Portal]
+  |       o- 172.16.1.17:3260 .............................. [OK, iser disabled]
+  o- loopback ...................................................... [0 Targets]
+  o- qla2xxx ....................................................... [0 Targets]
+  o- tcm_fc ........................................................ [0 Targets]
+  o- vhost ......................................................... [0 Targets]
+```
+
+Note that tpg2 is disabled since this portal does not exist on gateway *igw1*.  Applying the same configuration on *igw2* will result in the reverse.  Tpg1 will be disabled and tpg2 will be enabled.
+
+From the initiator, a discovery of *igw1* will output the following:
+
+```
+# iscsiadm -m discovery -t st -p 172.16.1.16
+172.16.1.16:3260,1 iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant
+172.16.1.17:3260,2 iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant
+```
+
+A discovery of *igw2* will give the same results.
+
+Once discovered, both gateways can be logged into simultaneously with 
+
+`# iscsiadm -m node  -L all`
+
+And multipath will list both paths as separate devices.
+
+```
+# multipath -ll
+3600140569accc1f6b1f3853bb38f8deb dm-0 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 8:0:0:0 sdb 8:16 active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 9:0:0:0 sda 8:0  active ready running
 ```
