@@ -3,4 +3,6 @@
 * [Applying the configuration](#applying-the-configuration)
 * [Expanding the configuration](#expanding-the-configuration)
 * [Authentication](#authentication)
+* [Systemd service](#systemd-service)
 * [Managing configurations](#managing-configurations)
+* [Examples](#examples)
