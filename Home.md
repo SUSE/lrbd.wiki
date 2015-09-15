@@ -832,3 +832,477 @@ size=1.0G features='0' hwhandler='0' wp=rw
 `-+- policy='service-time 0' prio=1 status=enabled
   `- 9:0:0:0 sda 8:0  active ready running
 ```
+### Access control
+
+Rather than see a trivial example of iSCSI access controls, this example shows access lists on two independent gateways each accessing different images within Ceph and restricting access to two clients.  Additionally, each gateway has redundant network interfaces.
+
+![Physical Acls Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-acls-physical.png)
+
+Ceph is configured for five images across three pools.  The pool **rbd** contains *city*, *writers* and *wood*, **car** contains *cement* and **whirl** contains *cheese*.  The rationale is to simply demonstrate that multiple images per pool and multiple pools work.  A typical configuration would be a subset.
+
+Each client has an initiator iqn.  Each gateway has a target iqn with a single portal of two network interfaces.
+
+![Abstract Acls Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-acls-abstract.png)
+
+The sample is  acls.json and is shown below:
+
+```
+{
+    "targets": [
+      {
+        "host": "igw1",
+        "target": "iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141"
+      },
+      {
+        "host": "igw2",
+        "target": "iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579"
+      }
+    ],
+    "auth": [
+        {
+            "host": "igw1", 
+            "authentication": "acls", 
+            "acls": [
+                {
+                    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20",
+                    "userid": "initiator1", 
+                    "password": "pass1"
+                }
+            ]
+        }, 
+        {
+            "host": "igw2", 
+            "authentication": "acls", 
+            "acls": [
+                {
+                    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20",
+                    "userid": "initiator1", 
+                    "password": "pass1"
+                },
+                {
+                    "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f24", 
+                    "userid": "initiator2", 
+                    "password": "pass5"
+                } 
+            ] 
+        }
+    ], 
+    "portals": [
+        {
+            "name": "portal1",
+            "addresses": [ "172.16.1.16", "172.16.2.16" ]
+        },
+        {
+            "name": "portal2",
+            "addresses": [ "172.16.1.17", "172.16.2.17" ]
+        }
+    ],
+    "pools": [
+        {
+            "pool": "rbd",
+            "gateways": [
+                {
+                    "host": "igw1", 
+                    "tpg": [
+                        {
+                            "portal": "portal1",
+                            "image": "city",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20"
+                        }
+                    ]
+                }, 
+                {
+                    "host": "igw2", 
+                    "tpg": [
+                        {
+                            "portal": "portal2",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20", 
+                            "image": "writers"
+                        }, 
+                        {
+                            "portal": "portal2",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f24", 
+                            "image": "writers"
+                        }, 
+                        {
+                            "portal": "portal2",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f24", 
+                            "image": "wood"
+                        }
+                    ] 
+                }
+            ] 
+        },
+        {
+            "pool": "car",
+            "gateways": [
+                {
+                    "host": "igw1", 
+                    "tpg": [
+                        {
+                            "portal": "portal1",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20",
+                            "image": "cement"
+                        }
+                    ]
+                } 
+            ] 
+        },
+        {
+            "pool": "whirl",
+            "gateways": [
+                {
+                    "host": "igw2",
+                    "tpg": [
+                        {
+                            "portal": "portal2",
+                            "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20",
+                            "image": "cheese"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
+```
+
+Unlike the previous example where both gateways are configured essentially identically, these gateways are independent.  Running lrbd on *igw1* results in the following
+
+``` 
+modprobe vhost_scsi
+modprobe iscsi_target_mod
+modprobe tcm_loop
+modprobe tcm_fc
+modprobe ib_srpt
+modprobe tcm_qla2xxx
+modprobe target_core_rbd
+targetcli /backstores/rbd create name=city dev=/dev/rbd/rbd/city
+Created '/sys/kernel/config/target/vhost'.
+Created '/sys/kernel/config/target/iscsi'.
+Created '/sys/kernel/config/target/loopback'.
+Created '/sys/kernel/config/target/fc'.
+Created '/sys/kernel/config/target/srpt'.
+Created '/sys/kernel/config/target/qla2xxx'.
+Created RBD storage object city using /dev/rbd/rbd/city.
+targetcli /backstores/rbd create name=cement dev=/dev/rbd/car/cement
+Created RBD storage object cement using /dev/rbd/car/cement.
+targetcli /iscsi create iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141
+Created target iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141.
+Selected TPG Tag 1.
+Created TPG 1.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/luns create /backstores/rbd/cement
+Selected LUN 0.
+Created LUN 0.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/luns create /backstores/rbd/city
+Selected LUN 1.
+Created LUN 1.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/portals create 172.16.1.16
+Using default IP port 3260
+Created network portal 172.16.1.16:3260.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/portals create 172.16.2.16
+Using default IP port 3260
+Created network portal 172.16.2.16:3260.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/portals create 172.16.1.16
+Using default IP port 3260
+This NetworkPortal already exists in configFS.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/portals create 172.16.2.16
+Using default IP port 3260
+This NetworkPortal already exists in configFS.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/acls create iqn.1996-04.de.suse:01:e6ca28cc9f20
+Created Node ACL for iqn.1996-04.de.suse:01:e6ca28cc9f20
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 create 1 1
+Created Mapped LUN 1.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 create 0 0
+Created Mapped LUN 0.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 set auth userid=initiator1 password=pass1
+Parameter password is now 'pass1'.
+Parameter userid is now 'initiator1'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1 set attribute authentication=1 demo_mode_write_protect=0 generate_node_acls=0
+Parameter authentication is now '1'.
+Parameter demo_mode_write_protect is now '0'.
+Parameter generate_node_acls is now '0'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 set auth userid=initiator1 password=pass1
+Parameter password is now 'pass1'.
+Parameter userid is now 'initiator1'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141/tpg1 set attribute authentication=1 demo_mode_write_protect=0 generate_node_acls=0
+Parameter authentication is now '1'.
+Parameter demo_mode_write_protect is now '0'.
+Parameter generate_node_acls is now '0'.
+``` 
+
+While running lrbd on *igw2* outputs 
+
+``` 
+modprobe vhost_scsi
+modprobe iscsi_target_mod
+modprobe tcm_loop
+modprobe tcm_fc
+modprobe ib_srpt
+modprobe tcm_qla2xxx
+modprobe target_core_rbd
+targetcli /backstores/rbd create name=mental dev=/dev/rbd/whirl/mental
+Created '/sys/kernel/config/target/vhost'.
+Created '/sys/kernel/config/target/iscsi'.
+Created '/sys/kernel/config/target/loopback'.
+Created '/sys/kernel/config/target/fc'.
+Created '/sys/kernel/config/target/srpt'.
+Created '/sys/kernel/config/target/qla2xxx'.
+Created RBD storage object mental using /dev/rbd/whirl/mental.
+targetcli /backstores/rbd create name=writers dev=/dev/rbd/rbd/writers
+Created RBD storage object writers using /dev/rbd/rbd/writers.
+targetcli /backstores/rbd create name=wood dev=/dev/rbd/rbd/wood
+Created RBD storage object wood using /dev/rbd/rbd/wood.
+targetcli /iscsi create iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579
+Created target iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579.
+Selected TPG Tag 1.
+Created TPG 1.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/luns create /backstores/rbd/wood
+Selected LUN 0.
+Created LUN 0.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/luns create /backstores/rbd/writers
+Selected LUN 1.
+Created LUN 1.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/luns create /backstores/rbd/mental
+Selected LUN 2.
+Created LUN 2.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/portals create 172.16.1.17
+Using default IP port 3260
+Created network portal 172.16.1.17:3260.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/portals create 172.16.2.17
+Using default IP port 3260
+Created network portal 172.16.2.17:3260.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/portals create 172.16.1.17
+Using default IP port 3260
+This NetworkPortal already exists in configFS.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/portals create 172.16.2.17
+Using default IP port 3260
+This NetworkPortal already exists in configFS.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/portals create 172.16.1.17
+Using default IP port 3260
+This NetworkPortal already exists in configFS.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/portals create 172.16.2.17
+Using default IP port 3260
+This NetworkPortal already exists in configFS.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls create iqn.1996-04.de.suse:01:e6ca28cc9f24
+Created Node ACL for iqn.1996-04.de.suse:01:e6ca28cc9f24
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls create iqn.1996-04.de.suse:01:e6ca28cc9f20
+Created Node ACL for iqn.1996-04.de.suse:01:e6ca28cc9f20
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 create 1 1
+Created Mapped LUN 1.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f24 create 1 1
+Created Mapped LUN 1.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f24 create 0 0
+Created Mapped LUN 0.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 create 2 2
+Created Mapped LUN 2.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 set auth userid=initiator1 password=pass1
+Parameter password is now 'pass1'.
+Parameter userid is now 'initiator1'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f24 set auth userid=initiator2 password=pass5
+Parameter password is now 'pass5'.
+Parameter userid is now 'initiator2'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1 set attribute authentication=1 demo_mode_write_protect=0 generate_node_acls=0
+Parameter authentication is now '1'.
+Parameter demo_mode_write_protect is now '0'.
+Parameter generate_node_acls is now '0'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 set auth userid=initiator1 password=pass1
+Parameter password is now 'pass1'.
+Parameter userid is now 'initiator1'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f24 set auth userid=initiator2 password=pass5
+Parameter password is now 'pass5'.
+Parameter userid is now 'initiator2'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1 set attribute authentication=1 demo_mode_write_protect=0 generate_node_acls=0
+Parameter authentication is now '1'.
+Parameter demo_mode_write_protect is now '0'.
+Parameter generate_node_acls is now '0'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 set auth userid=initiator1 password=pass1
+Parameter password is now 'pass1'.
+Parameter userid is now 'initiator1'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f24 set auth userid=initiator2 password=pass5
+Parameter password is now 'pass5'.
+Parameter userid is now 'initiator2'.
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579/tpg1 set attribute authentication=1 demo_mode_write_protect=0 generate_node_acls=0
+Parameter authentication is now '1'.
+Parameter demo_mode_write_protect is now '0'.
+Parameter generate_node_acls is now '0'.
+``` 
+
+The first gateway will share the two images, *cement* and *city* with only one initiator.  This initiator can connect to either image over either interface, but must login with the credentials specified.
+
+```
+o- / ..................................................................... [...]
+  o- backstores .......................................................... [...]
+  | o- fileio ............................................... [0 Storage Object]
+  | o- iblock ............................................... [0 Storage Object]
+  | o- pscsi ................................................ [0 Storage Object]
+  | o- rbd ................................................. [2 Storage Objects]
+  | | o- cement ................................ [/dev/rbd/car/cement activated]
+  | | o- city .................................... [/dev/rbd/rbd/city activated]
+  | o- rd_mcp ............................................... [0 Storage Object]
+  o- ib_srpt ....................................................... [0 Targets]
+  o- iscsi .......................................................... [1 Target]
+  | o- iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141 ............ [1 TPG]
+  |   o- tpg1 ........................................................ [enabled]
+  |     o- acls ........................................................ [1 ACL]
+  |     | o- iqn.1996-04.de.suse:01:e6ca28cc9f20 ............... [2 Mapped LUNs]
+  |     |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  |     |   o- mapped_lun1 ......................................... [lun1 (rw)]
+  |     o- luns ....................................................... [2 LUNs]
+  |     | o- lun0 ........................... [rbd/cement (/dev/rbd/car/cement)]
+  |     | o- lun1 ............................... [rbd/city (/dev/rbd/rbd/city)]
+  |     o- portals ................................................. [2 Portals]
+  |       o- 172.16.1.16:3260 .............................. [OK, iser disabled]
+  |       o- 172.16.2.16:3260 .............................. [OK, iser disabled]
+  o- loopback ...................................................... [0 Targets]
+  o- qla2xxx ....................................................... [0 Targets]
+  o- tcm_fc ........................................................ [0 Targets]
+  o- vhost ......................................................... [0 Targets]
+```
+
+The second gateway shares three images - *cheese*, *wood* and *writers*.  The first initiator can access *writers* and *cheese*, but not *wood*.  The second initiator can access *wood* and *writers*, but not *cheese*.  
+
+Note that although *writers* is accessible by both initiators, two independently acting applications can still corrupt the data.  Consider the example of mounting a filesystem (e.g. ext4, xfs) to two different servers and writing both simultaneously.  Corruption will ensue.
+
+However, an administrator may have an application requiring a cold spare where this solution may be suitable.
+
+```
+o- / ..................................................................... [...]
+  o- backstores .......................................................... [...]
+  | o- fileio ............................................... [0 Storage Object]
+  | o- iblock ............................................... [0 Storage Object]
+  | o- pscsi ................................................ [0 Storage Object]
+  | o- rbd ................................................. [3 Storage Objects]
+  | | o- cheese .............................. [/dev/rbd/whirl/cheese activated]
+  | | o- wood .................................... [/dev/rbd/rbd/wood activated]
+  | | o- writers .............................. [/dev/rbd/rbd/writers activated]
+  | o- rd_mcp ............................................... [0 Storage Object]
+  o- ib_srpt ....................................................... [0 Targets]
+  o- iscsi .......................................................... [1 Target]
+  | o- iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579 ............ [1 TPG]
+  |   o- tpg1 ........................................................ [enabled]
+  |     o- acls ....................................................... [2 ACLs]
+  |     | o- iqn.1996-04.de.suse:01:e6ca28cc9f20 ............... [2 Mapped LUNs]
+  |     | | o- mapped_lun1 ......................................... [lun1 (rw)]
+  |     | | o- mapped_lun2 ......................................... [lun2 (rw)]
+  |     | o- iqn.1996-04.de.suse:01:e6ca28cc9f24 ............... [2 Mapped LUNs]
+  |     |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  |     |   o- mapped_lun1 ......................................... [lun1 (rw)]
+  |     o- luns ....................................................... [3 LUNs]
+  |     | o- lun0 ............................... [rbd/wood (/dev/rbd/rbd/wood)]
+  |     | o- lun1 ......................... [rbd/writers (/dev/rbd/rbd/writers)]
+  |     | o- lun2 ......................... [rbd/cheese (/dev/rbd/whirl/cheese)]
+  |     o- portals ................................................. [2 Portals]
+  |       o- 172.16.1.17:3260 .............................. [OK, iser disabled]
+  |       o- 172.16.2.17:3260 .............................. [OK, iser disabled]
+  o- loopback ...................................................... [0 Targets]
+  o- qla2xxx ....................................................... [0 Targets]
+  o- tcm_fc ........................................................ [0 Targets]
+  o- vhost ......................................................... [0 Targets]
+```
+
+
+From the first initiator, a discovery of *igw1* will output the following:
+
+```
+# iscsiadm -m discovery -t st -p 172.16.1.16
+172.16.1.16:3260,1 iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141
+172.16.2.16:3260,1 iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141
+```
+
+Before logging in, the credentials must be configured.
+
+```
+# iscsiadm -m node -o update --name=node.session.auth.username --value=initiator1
+# iscsiadm -m node -o update --name=node.session.auth.password --value=pass1
+# iscsiadm -m node -o update --name=node.session.auth.authmethod --value=CHAP
+# iscsiadm -m node -L all
+```
+
+These values can be verified with
+
+`# iscsiadm -m node -o show`
+
+Next, login from the first initiator to the *igw1* with
+
+`# iscsiadm -m node -L all`
+
+If the login fails, consider running **journalctl -f** on *igw1* to help diagnose the issue.
+
+Once the login is successful, four devices will be available. 
+
+```
+# multipath -ll
+360014052d4012252b4e4f69849df36eb dm-1 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 7:0:0:0 sdb 8:16 active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 6:0:0:0 sda 8:0  active ready running
+360014050c2b99be7c3c421f8ef1d34df dm-0 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 6:0:0:1 sdc 8:32 active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 7:0:0:1 sdd 8:48 active ready running
+```
+
+Now the first initiator can log into igw2 as well.  After running a discovery,
+
+`# iscsiadm -m discovery -t st -p 172.16.1.17`
+
+both paths for each gateway will be displayed from
+
+```
+# iscsiadm -m node
+172.16.1.16:3260,1 iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141
+172.16.2.16:3260,1 iqn.2003-01.org.linux-iscsi.igw1.x86:sn.1a2b6ae09141
+172.16.2.17:3260,1 iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579
+172.16.1.17:3260,1 iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579
+```
+
+Initialize the credentials if necessary and login.
+
+```
+# iscsiadm -m node -o update --name=node.session.auth.username --value=initiator1
+# iscsiadm -m node -o update --name=node.session.auth.password --value=pass1
+# iscsiadm -m node -o update --name=node.session.auth.authmethod --value=CHAP
+# iscsiadm -m node -L all
+```
+
+The last command will complain that two sessions are already active.  The devices for *igw2* have been added.  Verify with
+
+```
+# multipath -ll
+360014052d4012252b4e4f69849df36eb dm-1 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 7:0:0:0  sdb 8:16  active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 6:0:0:0  sda 8:0   active ready running
+360014050c2b99be7c3c421f8ef1d34df dm-0 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 6:0:0:1  sdc 8:32  active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 7:0:0:1  sdd 8:48  active ready running
+360014054267d0d72a5447d3bc42c50f9 dm-2 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 10:0:0:1 sde 8:64  active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 11:0:0:1 sdg 8:96  active ready running
+36001405f2fc087d51114b909e0cfcfd7 dm-3 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 10:0:0:2 sdf 8:80  active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 11:0:0:2 sdh 8:112 active ready running
+```
+
+### Redundant gateways, isolated paths
+
+Coming soon
+
+
+
