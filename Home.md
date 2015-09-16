@@ -1300,9 +1300,289 @@ size=1.0G features='0' hwhandler='0' wp=rw
   `- 11:0:0:2 sdh 8:112 active ready running
 ```
 
-### Redundant gateways, isolated paths
+The second initiator can log into *igw2* following the same steps as the first initiator.  
 
-Coming soon
+```
+# iscsiadm -m discovery -t st -p 172.16.1.17
+172.16.1.17:3260,1 iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579
+172.16.2.17:3260,1 iqn.2003-01.org.linux-iscsi.igw2.x86:sn.b611a553e579
+```
+
+Note the different username and password.
+
+```
+# iscsiadm -m node -o update --name=node.session.auth.username --value=initiator2
+# iscsiadm -m node -o update --name=node.session.auth.password --value=pass5
+# iscsiadm -m node -o update --name=node.session.auth.authmethod --value=CHAP
+# iscsiadm -m node -L all
+```
+
+The devices added on the second initiator are
+
+```
+# multipath -ll
+3600140576c55e60dd7d4ae2982bce328 dm-1 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 13:0:0:0 sdb 8:16 active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 12:0:0:0 sda 8:0  active ready running
+36001405f39addb925d44472951de78da dm-0 SUSE,RBD
+size=1.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 12:0:0:1 sdc 8:32 active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 13:0:0:1 sdd 8:48 active ready running
+```
+
+### Redundant gateways with isolated paths
+
+A potentially useful configuration concerns different requirements for images.  Imagine customizing network buffers or having greater bandwidth for one network interface but not another.  
+
+The requirement is to dedicate one network interface for the image *city* and the other network interface to *wood*.  The administrator wishes to have the image *archive* accessible from one gateway for experimentation.  Additionally, the images *city* and *wood* must be restricted to their respective initiators, but *archive* is not.
+
+The physical layout is identical to the previous example.
+
+![Physical Isolated Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-acls-physical.png)
+
+The organization is different.  Gateway *igw1* has three targets and gateway *igw2* has two.  Each network interface is associated with a portal.  
+
+![Abstract Isolated Layout](/swiftgist/lrbd/wiki/diagrams/iscsi-isolated-abstract.png)
+
+The configuration sample is plain+2gateways+2portals+2images+isolated+combined.json and shown here.
+
+```
+{
+  "auth": [
+        {
+          "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant",
+          "authentication": "acls", 
+          "acls": [ 
+            {
+              "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20",
+              "userid": "common1", 
+              "password": "pass1"
+            }
+          ]
+        },
+        {
+          "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant-too",
+          "authentication": "acls", 
+          "acls": [ 
+            {
+              "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f24",
+              "userid": "common2", 
+              "password": "pass2"
+            }
+          ]
+        },
+        {
+            "host": "igw1", 
+            "authentication": "tpg", 
+            "tpg": {
+                "userid": "common1", 
+                "password": "pass1"
+            }
+        } 
+  ], 
+  "targets": [
+      {
+        "hosts": [
+            { "host": "igw1", "portal": "portal1" },
+            { "host": "igw2", "portal": "portal2" }
+        ],
+        "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant"
+      },
+      {
+        "hosts": [
+            { "host": "igw1", "portal": "portal3" },
+            { "host": "igw2", "portal": "portal4" }
+        ],
+        "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant-too"
+      },
+      {
+        "host": "igw1",
+        "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk"
+      }
+  ], 
+  "portals": [
+      {
+          "name": "portal1",
+          "addresses": [ "172.16.1.16" ]
+      },
+      {
+          "name": "portal2",
+          "addresses": [ "172.16.1.17"  ]
+      },
+      {
+          "name": "portal3",
+          "addresses": [ "172.16.2.16" ]
+      },
+      {
+          "name": "portal4",
+          "addresses": [ "172.16.2.17" ]
+      }
+  ],
+  "pools": [
+    {
+      "pool": "rbd",
+      "gateways": [
+        {
+          "host": "igw1", 
+          "tpg": [
+            {
+              "image": "archive",
+              "portal": "portal1"
+            }
+          ]
+        }, 
+        {
+          "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant",
+          "tpg": [
+            {
+              "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f20",
+              "image": "city"
+            }
+          ] 
+        }, 
+        {
+          "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant-too",
+          "tpg": [
+            {
+              "initiator": "iqn.1996-04.de.suse:01:e6ca28cc9f24",
+              "image": "wood"
+            }
+          ] 
+        } 
+      ] 
+    } 
+  ]
+}
+```
+The output of the lrbd commands is similar on both gateways.  Since neither demonstrates anything unique from the previous examples, these are omitted.  Inspecting both gateways will show the differences from the first example.
+
+On *igw1*, run
+`# targetcli ls`
+
+```
+o- / ..................................................................... [...]
+  o- backstores .......................................................... [...]
+  | o- fileio ............................................... [0 Storage Object]
+  | o- iblock ............................................... [0 Storage Object]
+  | o- pscsi ................................................ [0 Storage Object]
+  | o- rbd ................................................. [3 Storage Objects]
+  | | o- archive .............................. [/dev/rbd/rbd/archive activated]
+  | | o- city .................................... [/dev/rbd/rbd/city activated]
+  | | o- wood .................................... [/dev/rbd/rbd/wood activated]
+  | o- rd_mcp ............................................... [0 Storage Object]
+  o- ib_srpt ....................................................... [0 Targets]
+  o- iscsi ......................................................... [3 Targets]
+  | o- iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk .......... [1 TPG]
+  | | o- tpg1 ........................................................ [enabled]
+  | |   o- acls ....................................................... [0 ACLs]
+  | |   o- luns ........................................................ [1 LUN]
+  | |   | o- lun0 ......................... [rbd/archive (/dev/rbd/rbd/archive)]
+  | |   o- portals .................................................. [1 Portal]
+  | |     o- 172.16.1.16:3260 .............................. [OK, iser disabled]
+  | o- iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant ............... [2 TPGs]
+  | | o- tpg1 ........................................................ [enabled]
+  | | | o- acls ........................................................ [1 ACL]
+  | | | | o- iqn.1996-04.de.suse:01:e6ca28cc9f20 ................ [1 Mapped LUN]
+  | | | |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  | | | o- luns ........................................................ [1 LUN]
+  | | | | o- lun0 ............................... [rbd/city (/dev/rbd/rbd/city)]
+  | | | o- portals .................................................. [1 Portal]
+  | | |   o- 172.16.1.16:3260 .............................. [OK, iser disabled]
+  | | o- tpg2 ....................................................... [disabled]
+  | |   o- acls ........................................................ [1 ACL]
+  | |   | o- iqn.1996-04.de.suse:01:e6ca28cc9f20 ................ [1 Mapped LUN]
+  | |   |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  | |   o- luns ........................................................ [1 LUN]
+  | |   | o- lun0 ............................... [rbd/city (/dev/rbd/rbd/city)]
+  | |   o- portals .................................................. [1 Portal]
+  | |     o- 172.16.1.17:3260 .............................. [OK, iser disabled]
+  | o- iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant-too ........... [2 TPGs]
+  |   o- tpg1 ........................................................ [enabled]
+  |   | o- acls ........................................................ [1 ACL]
+  |   | | o- iqn.1996-04.de.suse:01:e6ca28cc9f24 ................ [1 Mapped LUN]
+  |   | |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  |   | o- luns ........................................................ [1 LUN]
+  |   | | o- lun0 ............................... [rbd/wood (/dev/rbd/rbd/wood)]
+  |   | o- portals .................................................. [1 Portal]
+  |   |   o- 172.16.2.16:3260 .............................. [OK, iser disabled]
+  |   o- tpg2 ....................................................... [disabled]
+  |     o- acls ........................................................ [1 ACL]
+  |     | o- iqn.1996-04.de.suse:01:e6ca28cc9f24 ................ [1 Mapped LUN]
+  |     |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  |     o- luns ........................................................ [1 LUN]
+  |     | o- lun0 ............................... [rbd/wood (/dev/rbd/rbd/wood)]
+  |     o- portals .................................................. [1 Portal]
+  |       o- 172.16.2.17:3260 .............................. [OK, iser disabled]
+  o- loopback ...................................................... [0 Targets]
+  o- qla2xxx ....................................................... [0 Targets]
+  o- tcm_fc ........................................................ [0 Targets]
+  o- vhost ......................................................... [0 Targets]
+```
+
+Note the nonredundant target shares the archive image.  Both redundant targets have two TPGs each.  The first is enabled and the second disabled.
+
+The configuration for *igw2* shows
+
+```
+o- / ..................................................................... [...]
+  o- backstores .......................................................... [...]
+  | o- fileio ............................................... [0 Storage Object]
+  | o- iblock ............................................... [0 Storage Object]
+  | o- pscsi ................................................ [0 Storage Object]
+  | o- rbd ................................................. [2 Storage Objects]
+  | | o- city .................................... [/dev/rbd/rbd/city activated]
+  | | o- wood .................................... [/dev/rbd/rbd/wood activated]
+  | o- rd_mcp ............................................... [0 Storage Object]
+  o- ib_srpt ....................................................... [0 Targets]
+  o- iscsi ......................................................... [2 Targets]
+  | o- iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant ............... [2 TPGs]
+  | | o- tpg1 ....................................................... [disabled]
+  | | | o- acls ........................................................ [1 ACL]
+  | | | | o- iqn.1996-04.de.suse:01:e6ca28cc9f20 ................ [1 Mapped LUN]
+  | | | |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  | | | o- luns ........................................................ [1 LUN]
+  | | | | o- lun0 ............................... [rbd/city (/dev/rbd/rbd/city)]
+  | | | o- portals .................................................. [1 Portal]
+  | | |   o- 172.16.1.16:3260 .............................. [OK, iser disabled]
+  | | o- tpg2 ........................................................ [enabled]
+  | |   o- acls ........................................................ [1 ACL]
+  | |   | o- iqn.1996-04.de.suse:01:e6ca28cc9f20 ................ [1 Mapped LUN]
+  | |   |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  | |   o- luns ........................................................ [1 LUN]
+  | |   | o- lun0 ............................... [rbd/city (/dev/rbd/rbd/city)]
+  | |   o- portals .................................................. [1 Portal]
+  | |     o- 172.16.1.17:3260 .............................. [OK, iser disabled]
+  | o- iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant-too ........... [2 TPGs]
+  |   o- tpg1 ....................................................... [disabled]
+  |   | o- acls ........................................................ [1 ACL]
+  |   | | o- iqn.1996-04.de.suse:01:e6ca28cc9f24 ................ [1 Mapped LUN]
+  |   | |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  |   | o- luns ........................................................ [1 LUN]
+  |   | | o- lun0 ............................... [rbd/wood (/dev/rbd/rbd/wood)]
+  |   | o- portals .................................................. [1 Portal]
+  |   |   o- 172.16.2.16:3260 .............................. [OK, iser disabled]
+  |   o- tpg2 ........................................................ [enabled]
+  |     o- acls ........................................................ [1 ACL]
+  |     | o- iqn.1996-04.de.suse:01:e6ca28cc9f24 ................ [1 Mapped LUN]
+  |     |   o- mapped_lun0 ......................................... [lun0 (rw)]
+  |     o- luns ........................................................ [1 LUN]
+  |     | o- lun0 ............................... [rbd/wood (/dev/rbd/rbd/wood)]
+  |     o- portals .................................................. [1 Portal]
+  |       o- 172.16.2.17:3260 .............................. [OK, iser disabled]
+  o- loopback ...................................................... [0 Targets]
+  o- qla2xxx ....................................................... [0 Targets]
+  o- tcm_fc ........................................................ [0 Targets]
+  o- vhost ......................................................... [0 Targets]
+```
+
+Only the redundant targets are present.  For each target, tpg1 is disabled and tpg2 is enabled.  Essentially, the reverse of the first gateway.
+
+Discovery and authentication is the same as the previous example.  Both redundant targets are restricted to their respective initiators.  The exception is the *archive* image may be accessed by any initiator with the correct credentials.
 
 
 
