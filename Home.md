@@ -143,6 +143,8 @@ The authentication is set to **tpg**.  All initiators will use the same credenti
 
 Add comments if you wish using a '#'.  Any comments will be stripped when importing the configuration.
 
+[Back to top](#prerequisites)
+
 # Applying the configuration
 Import the configuration and then query the configuration from a gateway host.  
 `# lrbd -f ~/simple.json`  
@@ -326,6 +328,7 @@ will display the configuration of host **igw2**.  Applying the configuration of 
 
 applies the configuration from host **igw2**.  This allows investigation from separate hardware or temporary replacement of failed hardware without modifying the configuration.
 
+[Back to top](#prerequisites)
 
 # Expanding the configuration
 Growing the configuration to match your requirements is straightforward.  Add the necessary entries often by copying an existing entry and making simple changes.  Be aware that a valid JSON structure needs a comma between elements but not after the last element in a list.
@@ -569,6 +572,8 @@ Update the portals section.  Add the new portal with the address list from both 
 
 When applied, each gateway will have two TPGs for the common target.  Note that a TPG is disabled on each gateway and contains the portal of the other gateway.
 
+[Back to top](#prerequisites)
+
 # Authentication
 Iscsi authentication is flexible resulting in many possibilities.  The three possible top level settings are no authentication, tpg and acls.
 
@@ -636,6 +641,8 @@ Discovery and mutual authentication are optional.  These options can be present,
 
 For all the various possibilities, please see the examples in /usr/share/doc/packages/lrbd/samples.  
 
+[Back to top](#prerequisites)
+
 # Systemd service
 The lrbd utility includes a service file.  Systemd will run lrbd on boot when the service is enabled.  To enable and start the service, run
 
@@ -648,6 +655,8 @@ The service is a one-shot service.  Any changes to the lrbd configuration do not
 
 The rationale for this behavior allows administrators to control when the configuration is applied to each gateway.
 
+[Back to top](#prerequisites)
+
 # Managing configurations
 The configuration may be updated directly with **lrbd -e**.  The entire configuration can be output with **lrbd -o >** *filename* and maintained under your choice of version control.
 
@@ -658,6 +667,8 @@ Lastly, configurations may be added cumulatively.  For instance, if two groups w
 The first configuration is imported as normal with **lrbd -f** *ABC.config*.  The second configuration is added with **lrbd -a** *DE.config*.  The pools and authentication sections will be merged.  The targets and portals sections are replaced.  Depending on the configuration, either remove the targets and portals section from the *DE.config* or duplicate these sections in both files.  
 
 The above example could also be executed with **lrbd -W** which wipes the configuration from Ceph and then executes **lrbd -a** for each file.
+
+[Back to top](#prerequisites)
 
 # Examples
 
@@ -1584,5 +1595,4 @@ Only the redundant targets are present.  For each target, tpg1 is disabled and t
 
 Discovery and authentication is the same as the previous example.  Both redundant targets are restricted to their respective initiators.  The exception is the *archive* image may be accessed by any initiator with the correct credentials.
 
-
-
+[Back to top](#prerequisites)
