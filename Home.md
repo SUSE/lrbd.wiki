@@ -1247,7 +1247,7 @@ size=1.0G features='0' hwhandler='0' wp=rw
   `- 7:0:0:1 sdd 8:48 active ready running
 ```
 
-Now the first initiator can log into igw2 as well.  After running a discovery,
+Now the first initiator can log into *igw2* as well.  After running a discovery,
 
 `# iscsiadm -m discovery -t st -p 172.16.1.17`
 
