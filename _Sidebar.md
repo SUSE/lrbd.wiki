@@ -18,6 +18,8 @@
  * [No authentication](#no-authentication)
  * [TPG authentication](#tpg-authentication)
  * [ACL authentication](#acl-authentication)
+ * [TPG+identified authentication](#tpgidentified-authentication)
+ * [Discovery and Mutual authentication](#discovery-and-mutual-authentication)
 * [Systemd service](#systemd-service)
 * [Managing configurations](#managing-configurations)
 * [Examples](#examples)

@@ -575,7 +575,7 @@ When applied, each gateway will have two TPGs for the common target.  Note that 
 [Back to top](#prerequisites)
 
 # Authentication
-Iscsi authentication is flexible resulting in many possibilities.  The three possible top level settings are no authentication, tpg and acls.
+Iscsi authentication is flexible resulting in many possibilities.  The four possible top level settings are no authentication, tpg, acls and tpg+identified.
 
 ### No authentication
 No authentication means no initiator will require a username and password to access any luns for a specified host or target.  No authentication can be set explicitly or implicitly.  Specify a value of *none* for **authentication** to be set explicitly.  For example,
@@ -617,7 +617,7 @@ Redundant configurations will have the same credentials across gateways but are 
 One caveat to note is that any initiator setting will be ignored when using *tpg* authentication.  Using common credentials does not restrict which initiators may connect.  This configuration may be suitable in isolated network environments.
 
 ### ACL authentication
-Lastly, set **authentication** to *acls* to assign unique credentials to each initiator for each host or target.  Additionally, only defined initiators are allowed to connect.  
+For unique credentials for each initiator, set **authentication** to *acls*.  Additionally, only defined initiators are allowed to connect.  
 
 ```php
 {
@@ -631,15 +631,45 @@ Lastly, set **authentication** to *acls* to assign unique credentials to each in
         }
     ]
 },
+```
+
+### TPG+identified authentication
+The previous two authentication settings each have a use, but pair two independent features.  TPG pairs common credentials with unidentified initiators.  Acls pair unique credentials with identified initiators.  
+
+The last authentication setting pairs common credentials with identified initiators.  This can be imitated by choosing acls and repeating the same credentials with each initiator, but the configuration would grow unnecessarily and annoy the maintainers.  For this configuration, set **authentication** to *tpg+identified*.
+
+This configuration uses the *tpg* configuration with only the authentication keyword changing.
+
+```php
+{
+  "target": "iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant",
+  "authentication": tpg+identified,
+  "tpg": {
+      "userid": "common1",
+      "password": "pass1"
+  }
+},
+{
+    "host": "igw1",
+    "authentication": tpg+identified,
+    "tpg": {
+        "userid": "common1",
+        "password": "pass1"
+    }
+}
 
 ```
-Independent of these three authentication settings is discovery authentication.  Discovery authentication requires credentials for browsing.  
 
-Authentication for tpg, acls and discovery support mutual authentication.  Specifiying the mutual settings requires that the target authenticates against the initiator.  
+The list of initiators is gathered from those defined in the pools for the given hosts and targets in the authentication section.
 
-Discovery and mutual authentication are optional.  These options can be present, but disabled allowing experimentation with a particular configuration.  Once settled, disabled entries can be removed.
+### Discovery and Mutual authentication
+Independent of these four authentication settings is discovery authentication.  Discovery authentication requires credentials for browsing.  
 
-For all the various possibilities, please see the examples in /usr/share/doc/packages/lrbd/samples.  
+Authentication for tpg, tpg+identified, acls and discovery support mutual authentication.  Specifiying the mutual settings requires that the target authenticates against the initiator.  
+
+Discovery and mutual authentication are optional.  These options can be present, but disabled allowing experimentation with a particular configuration.  Once decided, disabled entries can be removed without harming the configuration.
+
+For several possibilities, please see the examples in /usr/share/doc/packages/lrbd/samples.  Excerpts from one file can be combined with others to create unique configurations.  
 
 [Back to top](#prerequisites)
 
