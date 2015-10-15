@@ -157,7 +157,7 @@ The output will be similar to the following:
     "auth": [
         {
             "host": "igw1", 
-            "authentication": "tpg", 
+            "authentication": "tpg+identified", 
             "tpg": {
                 "userid": "common1", 
                 "password": "pass1"
@@ -238,8 +238,41 @@ o- / ..................................................................... [...]
   o- vhost ......................................................... [0 Targets]
 ```
 
+Verify that the hostname matches the configuration. Note the _defaults to_ value for the -H option below.
+
+`# lrbd -h`
+
+```bash
+usage: lrbd [-h] [-e] [-E editor] [-c name] [--ceph ceph] [-H host] [-o] [-l]
+            [-f file] [-a file] [-u] [-v] [-d] [-I] [-R] [-W] [-C]
+
+optional arguments:
+  -h, --help            show this help message and exit
+  -e, --edit            edit the rbd configuration for iSCSI
+  -E editor, --editor editor
+                        use editor to edit the rbd configuration for iSCSI
+  -c name, --config name
+                        use name for object, defaults to "lrbd.conf"
+  --ceph ceph           specify the ceph configuration file
+  -H host, --host host  specify the hostname, defaults to "igw1"
+  -o, --output          display the configuration
+  -l, --local           display the host configuration                          
+  -f file, --file file  import the configuration from file                      
+  -a file, --add file   add the configuration from file                         
+  -u, --unmap           unmap the rbd images                                    
+  -v, --verbose         print INFO messages                                     
+  -d, --debug           print DEBUG messages                                    
+  -I, --iblock          set the backstore to iblock, defaults to rbd            
+  -R, --rbd             set the backstore to rbd                                
+  -W, --wipe            wipe the configuration objects from all pools           
+  -C, --clear           clear the targetcli configuration    
+```
+
 Run the lrbd command to apply the saved configuration.  
 `# lrbd`
+
+If the hostname in the configuration does not match the hostname in the help message, run the following command to apply the configuration instead.  
+`# lrbd -H configured_hostname`
 
 The lrbd command outputs each rbd and targetcli command with its output.  
 
