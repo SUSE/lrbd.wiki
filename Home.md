@@ -125,14 +125,14 @@ Replace the address with a valid network address of the gateway host.
 ```
 
 ### Auth
-The authentication is set to **tpg**.  All initiators will use the same credentials to connect to this target.  Replace the *host* with the hostname of the gateway. Set the desired *userid* and *password* for CHAP authentication.
+The authentication is set to **tpg+identified**.  All initiators will use the same credentials to connect to this target.  Replace the *host* with the hostname of the gateway. Set the desired *userid* and *password* for CHAP authentication.
 
 
 ```php
 "auth": [
     {
         "host": igw1,
-        "authentication": "tpg", 
+        "authentication": "tpg+identified", 
         "tpg": {
             "userid": common1, 
             "password": pass1
@@ -277,21 +277,18 @@ If the hostname in the configuration does not match the hostname in the help mes
 The lrbd command outputs each rbd and targetcli command with its output.  
 
 ```bash
-rbd -p rbd map archive
-/dev/rbd0
-modprobe vhost_scsi
-modprobe iscsi_target_mod
-modprobe tcm_loop
-modprobe tcm_fc
-modprobe ib_srpt
-modprobe tcm_qla2xxx
-modprobe target_core_rbd
 targetcli /backstores/rbd create name=archive dev=/dev/rbd/rbd/archive
+Loaded vhost_scsi kernel module.
 Created '/sys/kernel/config/target/vhost'.
+Loaded iscsi_target_mod kernel module.
 Created '/sys/kernel/config/target/iscsi'.
+Loaded tcm_loop kernel module.
 Created '/sys/kernel/config/target/loopback'.
+Loaded tcm_fc kernel module.
 Created '/sys/kernel/config/target/fc'.
+Loaded ib_srpt kernel module.
 Created '/sys/kernel/config/target/srpt'.
+Loaded tcm_qla2xxx kernel module.
 Created '/sys/kernel/config/target/qla2xxx'.
 Created RBD storage object archive using /dev/rbd/rbd/archive.
 targetcli /iscsi create iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk
@@ -301,20 +298,20 @@ Created TPG 1.
 targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/luns create /backstores/rbd/archive
 Selected LUN 0.
 Created LUN 0.
-targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/portals create 172.16.1.16
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/portals create 172.16.11.16
 Using default IP port 3260
-Created network portal 172.16.1.16:3260.
+Created network portal 172.16.11.16:3260.
 targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/acls create iqn.1996-04.de.suse:01:e6ca28cc9f20
 Created Node ACL for iqn.1996-04.de.suse:01:e6ca28cc9f20
 targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 create 0 0
 Created Mapped LUN 0.
-targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1 set auth userid=common1 password=pass1
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 set auth userid=common1 password=pass1
 Parameter password is now 'pass1'.
 Parameter userid is now 'common1'.
-targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1 set attribute authentication=1 demo_mode_write_protect=0 generate_node_acls=1
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1 set attribute authentication=1 demo_mode_write_protect=0 generate_node_acls=0
 Parameter authentication is now '1'.
 Parameter demo_mode_write_protect is now '0'.
-Parameter generate_node_acls is now '1'.
+Parameter generate_node_acls is now '0'.
 ```
 
 Inspect the current configuration again.  
