@@ -298,9 +298,9 @@ Created TPG 1.
 targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/luns create /backstores/rbd/archive
 Selected LUN 0.
 Created LUN 0.
-targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/portals create 172.16.11.16
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/portals create 172.16.1.16
 Using default IP port 3260
-Created network portal 172.16.11.16:3260.
+Created network portal 172.16.1.16:3260.
 targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/acls create iqn.1996-04.de.suse:01:e6ca28cc9f20
 Created Node ACL for iqn.1996-04.de.suse:01:e6ca28cc9f20
 targetcli /iscsi/iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk/tpg1/acls/iqn.1996-04.de.suse:01:e6ca28cc9f20 create 0 0
@@ -823,10 +823,10 @@ Created LUN 0.
 targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg2/luns create /backstores/rbd/city
 Selected LUN 0.
 Created LUN 0.
-targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg1/portals create 172.16.11.16
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg1/portals create 172.16.1.16
 Using default IP port 3260
 Created network portal 172.16.1.16:3260.
-targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg2/portals create 172.16.11.17
+targetcli /iscsi/iqn.2003-01.org.linux-iscsi.igw.x86:sn.redundant/tpg2/portals create 172.16.1.17
 Using default IP port 3260
 IP address 172.16.1.17 does not exist on this host.
 Created network portal 172.16.1.17:3260.
