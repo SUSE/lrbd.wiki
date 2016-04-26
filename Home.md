@@ -363,7 +363,7 @@ applies the configuration from host **igw2**.  This allows investigation from se
 # Expanding the configuration
 Growing the configuration to match your requirements is straightforward.  Add the necessary entries often by copying an existing entry and making simple changes.  Be aware that a valid JSON structure needs a comma between elements but not after the last element in a list.
 
-The following examples reference the simple.json in the previous section.php
+The following examples reference the simple.json in the previous section.
 
 ### Adding an image
 Create an image within the same pool.  
@@ -703,6 +703,115 @@ For several possibilities, please see the examples in /usr/share/doc/packages/lr
 
 [Back to top](#prerequisites)
 
+# Optional settings
+The following settings may be useful for some environments.  For images, they are uuid, lun and backstore attributes.  The first two allow hardcoding of the uuid or lun for a specific image. Either can be set for an image. The backstore attributes allow tuning of kernel parameters.  Use with caution.  
+
+
+```php
+"pools": [
+    {
+        "pool": "rbd",
+        "gateways": [
+            {
+                "host": "igw1", 
+                "tpg": [
+                    {
+                        "image": "archive",
+                        "uuid": "12345678-abcd-9012-efab-345678901234",
+                        "lun": "2",
+                        "backstore_block_size": "512",
+                        "backstore_emulate_3pc": "1",
+                        "backstore_emulate_caw": "1",
+                        "backstore_emulate_dpo": "0",
+                        "backstore_emulate_fua_read": "0",
+                        "backstore_emulate_fua_write": "1",
+                        "backstore_emulate_model_alias": "0",
+                        "backstore_emulate_rest_reord": "0",
+                        "backstore_emulate_tas": "1",
+                        "backstore_emulate_tpu": "0",
+                        "backstore_emulate_tpws": "0",
+                        "backstore_emulate_ua_intlck_ctrl": "0",
+                        "backstore_emulate_write_cache": "0",
+                        "backstore_enforce_pr_isids": "1",
+                        "backstore_fabric_max_sectors": "8192",
+                        "backstore_hw_block_size": "512",
+                        "backstore_hw_max_sectors": "8192",
+                        "backstore_hw_pi_prot_type": "0",
+                        "backstore_hw_queue_depth": "128",
+                        "backstore_is_nonrot": "1",
+                        "backstore_max_unmap_block_desc_count": "1",
+                        "backstore_max_unmap_lba_count": "8192",
+                        "backstore_max_write_same_len": "65535",
+                        "backstore_optimal_sectors": "8192",
+                        "backstore_pi_prot_format": "0",
+                        "backstore_pi_prot_type": "0",
+                        "backstore_queue_depth": "128",
+                        "backstore_unmap_granularity": "8192",
+                        "backstore_unmap_granularity_alignment": "4194304"
+                    }
+                ]
+            } 
+        ] 
+    }
+]
+
+```
+
+For targets, the tpg attributes allow tuning of kernel parameters.  Use with caution.
+
+```php
+"targets": [
+  {
+    "host": "igw1",
+    "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk",
+    "tpg_login_timeout": "10",
+    "tpg_default_cmdsn_depth": "64",
+    "tpg_default_erl": "0",
+    "tpg_login_timeout": "10",
+    "tpg_netif_timeout": "2",
+    "tpg_prod_mode_write_protect": "0",
+    "tpg_t10_pi": "0"
+  }
+```
+
+[Back to top](#prerequisites)
+
+# Backward compatibility
+
+The rbd_name is a backward compatibility option for setting the backstore name to only use the name of the image.  The current default uses pool name, hyphen and image name.  Do not use this option for new installations.
+
+```php
+"pools": [
+    {
+        "pool": "rbd",
+        "gateways": [
+            {
+                "host": "igw1", 
+                "tpg": [
+                    {
+                        "image": "archive",
+                        "rbd_name": "simple"
+                    }
+                ]
+            } 
+        ] 
+    }
+]
+```
+
+Likewise, the wwn_generate will use the original scheme of target and image name for setting the vpn_unit_serial.  The current default uses pool name, target and image name.  Do not use this option for new installations.
+
+```php
+"targets": [
+  {
+    "host": "igw1",
+    "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk",
+    "wwn_generate": "original"
+  }
+```
+
+[Back to top](#prerequisites)
+
 # Systemd service
 The lrbd utility includes a service file.  Systemd will run lrbd on boot when the service is enabled.  To enable and start the service, run
 
@@ -729,6 +838,72 @@ The first configuration is imported as normal with **lrbd -f** *ABC.config*.  Th
 The above example could also be executed with **lrbd -W** which wipes the configuration from Ceph and then executes **lrbd -a** for each file.
 
 [Back to top](#prerequisites)
+
+# Multipath
+The multipath configuration is maintained on the clients or initiators and is independent of any lrbd configuration.  Select a strategy prior to using block storage.  After editing the */etc/multipath.conf*, restart multipathd with
+
+`# systemctl restart multipathd`
+
+For an active-passive configuration with friendly names, add
+
+```php
+defaults {
+  user_friendly_names yes
+}
+```
+to your */etc/multipath.conf*.  After connecting to your targets successfully, run 
+
+`# multipath -ll`
+
+```php
+mpathd (36001405dbb561b2b5e439f0aed2f8e1e) dm-0 SUSE,RBD
+size=2.0G features='0' hwhandler='0' wp=rw
+|-+- policy='service-time 0' prio=1 status=active
+| `- 2:0:0:3 sdl 8:176 active ready running
+|-+- policy='service-time 0' prio=1 status=enabled
+| `- 3:0:0:3 sdj 8:144 active ready running
+`-+- policy='service-time 0' prio=1 status=enabled
+  `- 4:0:0:3 sdk 8:160 active ready running
+```
+Note the status of each link.  For an active-active configuration, add
+
+```php
+defaults {
+  user_friendly_names yes
+}
+
+devices {
+  device {
+    vendor "(LIO-ORG|SUSE)"
+    product "RBD"
+    path_grouping_policy "multibus"
+    path_checker "tur"
+    features "0"
+    hardware_handler "1 alua"
+    prio "alua"
+    failback "immediate"
+    rr_weight "uniform"
+    no_path_retry 12
+    rr_min_io 100
+  }
+}
+```
+
+to your */etc/multipath.conf*. Restart multipathd and run
+
+`# multipath -ll`
+
+```php
+mpathd (36001405dbb561b2b5e439f0aed2f8e1e) dm-3 SUSE,RBD
+size=2.0G features='1 queue_if_no_path' hwhandler='1 alua' wp=rw
+`-+- policy='service-time 0' prio=50 status=active
+  |- 4:0:0:3 sdj 8:144 active ready running
+  |- 3:0:0:3 sdk 8:160 active ready running
+  `- 2:0:0:3 sdl 8:176 active ready running
+```
+
+
+
 
 # Examples
 
