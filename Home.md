@@ -704,7 +704,7 @@ For several possibilities, please see the examples in /usr/share/doc/packages/lr
 [Back to top](#prerequisites)
 
 # Optional settings
-The following settings may be useful for some environments.  For images, they are uuid, lun and backstore attributes.  The first two allow hardcoding of the uuid or lun for a specific image. Either can be set for an image. The backstore attributes allow tuning of kernel parameters.  Use with caution.  
+The following settings may be useful for some environments.  For images, they are uuid, lun, retries, sleep, retry_errors and backstore attributes.  The first two allow hardcoding of the uuid or lun for a specific image. Either can be set for an image. The retries, sleep and retry_errors affect the attempts to map an rbd image.  The backstore attributes allow tuning of kernel parameters.  Use with caution.  
 
 
 ```php
@@ -719,6 +719,9 @@ The following settings may be useful for some environments.  For images, they ar
                         "image": "archive",
                         "uuid": "12345678-abcd-9012-efab-345678901234",
                         "lun": "2",
+                        "retries": "3",
+                        "sleep": "4",
+                        "retry_errors": [ 95 ], 
                         "backstore_block_size": "512",
                         "backstore_emulate_3pc": "1",
                         "backstore_emulate_caw": "1",
