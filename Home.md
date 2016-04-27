@@ -1,3 +1,4 @@
+This documentation is for lrbd 1.1.  Documentation for lrbd 1.0 is [here](1.0).
 
 # Prerequisites
 You must have the following:  
