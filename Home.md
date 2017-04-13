@@ -768,7 +768,6 @@ For targets, the tpg attributes allow tuning of kernel parameters.  Use with cau
   {
     "host": "igw1",
     "target": "iqn.2003-01.org.linux-iscsi.generic.x86:sn.abcdefghijk",
-    "tpg_login_timeout": "10",
     "tpg_default_cmdsn_depth": "64",
     "tpg_default_erl": "0",
     "tpg_login_timeout": "10",
